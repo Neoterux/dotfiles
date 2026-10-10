@@ -29,25 +29,29 @@ Pill {
 
     Process {
         id: detect
-        command: ["sh", "-c", "ls /sys/class/backlight 2>/dev/null | head -n1"]
+        command: ["ls", "/sys/class/backlight"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                root.device = text.trim();
-                if (root.device.length > 0)
-                    readProc.running = true;
-            }
+            onStreamFinished: root.device = text.split("\n")[0].trim()
         }
     }
 
-    Process {
-        id: readProc
-        command: root.device.length > 0 ? ["sh", "-c", `cat /sys/class/backlight/${root.device}/brightness /sys/class/backlight/${root.device}/max_brightness`] : []
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = text.trim().split("\n").map(Number);
-                if (lines.length === 2 && lines[1] > 0)
-                    root.pct = Math.round((lines[0] / lines[1]) * 100);
-            }
+    property real maxBrightness: 0
+
+    FileView {
+        id: maxFile
+        path: root.device ? `/sys/class/backlight/${root.device}/max_brightness` : ""
+        onLoaded: {
+            root.maxBrightness = Number(maxFile.text());
+            curFile.reload();
+        }
+    }
+
+    FileView {
+        id: curFile
+        path: root.device ? `/sys/class/backlight/${root.device}/brightness` : ""
+        onLoaded: {
+            if (root.maxBrightness > 0)
+                root.pct = Math.round(Number(curFile.text()) / root.maxBrightness * 100);
         }
     }
 
@@ -62,7 +66,7 @@ Pill {
     // `id -nG | grep video` antes que nada.
     //
     // Solo se usa para SUBIR/BAJAR. La lectura sigue saliendo directo de
-    // /sys (readProc), asi que el modulo muestra el porcentaje correcto
+    // /sys (curFile), asi que el modulo muestra el porcentaje correcto
     // aunque el brillo lo cambie otra cosa.
     Process {
         id: raiseProc
@@ -80,10 +84,7 @@ Pill {
         interval: 1000
         running: root.device.length > 0
         repeat: true
-        onTriggered: {
-            readProc.running = false;
-            readProc.running = true;
-        }
+        onTriggered: curFile.reload()
     }
 
     Component.onCompleted: detect.running = true
