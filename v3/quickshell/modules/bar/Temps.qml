@@ -69,6 +69,8 @@ Pill {
     }
 
     onLeftClicked: root.expanded = !root.expanded
+    onExpandedChanged: TempSensors.detailViewers += root.expanded ? 1 : -1
+    Component.onDestruction: if (root.expanded) TempSensors.detailViewers--
 
     Drawer {
         anchorItem: root

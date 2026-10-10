@@ -26,18 +26,23 @@ QtObject {
         }
     }
 
+    // Drawers de Temps abiertos: sin ninguno solo se leen los sensores de la barra.
+    property int detailViewers: 0
+    readonly property bool detailed: detailViewers > 0
+    onDetailedChanged: if (detailed) root.reloadWhere(() => true)
+
     readonly property Timer fastTimer: Timer {
         interval: root.fastInterval
         running: root.sensors.length > 0
         repeat: true
-        onTriggered: root.reloadWhere(s => !s.slow)
+        onTriggered: root.reloadWhere(root.detailed ? s => !s.slow : s => !s.slow && s.onBar)
     }
 
     readonly property Timer slowTimer: Timer {
         interval: root.slowInterval
         running: root.sensors.length > 0
         repeat: true
-        onTriggered: root.reloadWhere(s => s.slow)
+        onTriggered: root.reloadWhere(root.detailed ? s => s.slow : s => s.slow && s.onBar)
     }
 
     property Component sensorComponent: Component {
