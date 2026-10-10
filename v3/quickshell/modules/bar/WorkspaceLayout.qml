@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../../theme"
@@ -68,8 +69,10 @@ Pill {
     // cambian y ningun binding se entera solo -- el unico aviso es este
     // evento. Re-listar los monitores actualiza `lastIpcObject` (de donde
     // sale `specialName`) y con eso se recalcula todo lo de arriba.
+    // Una sola barra escucha: el refresh actualiza los monitores de todas.
     Connections {
         target: Hyprland
+        enabled: root.panelWindow && root.panelWindow.screen === Quickshell.screens[0]
 
         function onRawEvent(event) {
             if (event.name === "activespecial" || event.name === "activespecialv2")
