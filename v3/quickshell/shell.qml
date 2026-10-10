@@ -66,8 +66,13 @@ ShellRoot {
     // Toasts de notificaciones nuevas -- una sola ventana, en el primer
     // monitor detectado (no una por monitor: son efimeros, duplicarlos no
     // suma nada y complica rutear cual "es el que importa" por foco).
-    Notif.NotificationPopupWindow {
-        panelScreen: Quickshell.screens[0]
-        uiScale: scaleFor(Quickshell.screens[0] ? Quickshell.screens[0].name : "default")
+    // Sin toasts no hay ventana (ni su superficie de 1px ni su render thread).
+    LazyLoader {
+        active: Notif.NotificationState.popupIds.length > 0
+
+        Notif.NotificationPopupWindow {
+            panelScreen: Quickshell.screens[0]
+            uiScale: scaleFor(Quickshell.screens[0] ? Quickshell.screens[0].name : "default")
+        }
     }
 }

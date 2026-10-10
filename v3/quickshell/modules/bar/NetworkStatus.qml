@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "../../theme"
@@ -78,10 +79,26 @@ IconButton {
             root.wifiDevice.scannerEnabled = root.expanded;
     }
 
-    NetworkPasswordPanel {
-        id: pwPanel
-        panelScreen: root.panelWindow.screen
-        uiScale: root.uiScale
+    // Se crea al pedir la contraseña y se destruye al cerrarse.
+    property var pwNetwork: null
+
+    function askPassword(net) {
+        if (pwLoader.item)
+            pwLoader.item.openFor(net);
+        else
+            root.pwNetwork = net;
+    }
+
+    LazyLoader {
+        id: pwLoader
+        active: root.pwNetwork !== null
+
+        NetworkPasswordPanel {
+            panelScreen: root.panelWindow.screen
+            uiScale: root.uiScale
+            Component.onCompleted: openFor(root.pwNetwork)
+            onVisibleChanged: if (!visible) root.pwNetwork = null
+        }
     }
 
     Drawer {
@@ -446,7 +463,7 @@ IconButton {
                                         if (netRow.modelData.known || netRow.modelData.security === WifiSecurityType.Open)
                                             netRow.modelData.connect();
                                         else
-                                            pwPanel.openFor(netRow.modelData);
+                                            root.askPassword(netRow.modelData);
                                     }
                                 }
 

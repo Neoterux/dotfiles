@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "../../theme"
 import "../launcher"
@@ -19,6 +20,9 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    // La ventana (y su render thread) solo existe abierta o cerrandose.
+    property bool panelLive: false
+    onExpandedChanged: if (expanded) panelLive = true
 
     Text {
         // nf-fa-rocket, mismo codepoint que usa "custom/launcher" en waybar/config
@@ -36,10 +40,15 @@ Pill {
     onLeftClicked: root.expanded = !root.expanded
     onRightClicked: rofiProc.startDetached()
 
-    LauncherPanel {
-        panelScreen: root.panelWindow.screen
-        uiScale: root.uiScale
-        shown: root.expanded
-        onDismissed: root.expanded = false
+    LazyLoader {
+        active: root.panelLive
+
+        LauncherPanel {
+            panelScreen: root.panelWindow.screen
+            uiScale: root.uiScale
+            shown: root.expanded
+            onDismissed: root.expanded = false
+            onVisibleChanged: if (!visible) root.panelLive = false
+        }
     }
 }
