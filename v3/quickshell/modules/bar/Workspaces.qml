@@ -29,7 +29,6 @@ Pill {
         const list = Hyprland.workspaces.values.filter(w => w.name.indexOf("special:") === 0);
         return list.length > 0 ? list[0] : null;
     }
-    readonly property var regular: Hyprland.workspaces.values.filter(w => w.name.indexOf("special:") !== 0);
 
     Rectangle {
         visible: root.special !== null
@@ -57,12 +56,15 @@ Pill {
         }
     }
 
+    // El ObjectModel directo y no un `.filter()`: un array nuevo resetea el
+    // Repeater y recrea todos los delegates con cada workspace que nace o muere.
     Repeater {
-        model: root.regular
+        model: Hyprland.workspaces
 
         delegate: Item {
             id: wsDelegate
             required property var modelData
+            visible: wsDelegate.modelData.name.indexOf("special:") !== 0
 
             readonly property bool hasContent: wsDelegate.modelData.toplevels.values.length > 0
             // Preferir la ventana marcada "activated" dentro del
