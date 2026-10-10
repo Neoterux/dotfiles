@@ -221,9 +221,16 @@ PopupWindow {
     implicitWidth: inner.childrenRect.width + pad * 2 + wing * 2
     implicitHeight: inner.childrenRect.height + pad * 2 + barOverlap
     color: "transparent"
-    visible: shown || closeAnim.running
+    visible: (shown || closeAnim.running) && body.item !== null
 
-    default property alias content: inner.data
+    // El contenido se construye al abrir y se destruye `retainMs` despues de cerrar.
+    default property Component content
+    property int retainMs: 20000
+
+    Timer {
+        id: retain
+        interval: root.retainMs
+    }
 
     // Para dropdowns por hover (ver Clock.qml): el que abre el popup
     // necesita saber si el mouse sigue DENTRO del popup para no cerrarlo
@@ -263,6 +270,7 @@ PopupWindow {
 
     onShownChanged: {
         if (shown) {
+            retain.stop();
             closeAnim.stop();
             openAnim.restart();
             contentAnim.restart();
@@ -270,6 +278,8 @@ PopupWindow {
             openAnim.stop();
             contentAnim.stop();
             closeAnim.restart();
+            if (root.retainMs > 0)
+                retain.restart();
         }
     }
 
@@ -434,6 +444,12 @@ PopupWindow {
         anchors.rightMargin: root.pad + root.wing
         anchors.topMargin: root.pad + root.barOverlap
         opacity: 0
+
+        Loader {
+            id: body
+            active: root.shown || closeAnim.running || retain.running
+            sourceComponent: root.content
+        }
 
         // Entra apenas el desenrollado paso la mitad: antes se esperaba
         // 110ms quieto y recien ahi arrancaba un fade de 140, o sea un

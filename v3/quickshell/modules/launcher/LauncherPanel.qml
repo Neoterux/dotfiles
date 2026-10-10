@@ -39,19 +39,24 @@ PanelWindow {
     Rectangle {
         id: card
         width: parent.width
-        implicitHeight: launcherContent.implicitHeight + 40 * root.uiScale
+        implicitHeight: (launcherContent.item ? launcherContent.item.implicitHeight : 0) + 40 * root.uiScale
         radius: 18 * root.uiScale
         color: Colors.bgTranslucent
         transformOrigin: Item.Top
         opacity: 0
         scale: 0.94
 
-        AppLauncher {
+        // Solo existe mientras el panel se ve (60 iconos x monitor si no).
+        Loader {
             id: launcherContent
-            uiScale: root.uiScale
             anchors.fill: parent
             anchors.margins: 20 * root.uiScale
-            onCloseRequested: root.dismissed()
+            active: root.shown || closeAnim.running
+            onLoaded: item.focusSearch()
+            sourceComponent: AppLauncher {
+                uiScale: root.uiScale
+                onCloseRequested: root.dismissed()
+            }
         }
 
         ParallelAnimation {
@@ -71,7 +76,8 @@ PanelWindow {
         if (shown) {
             closeAnim.stop();
             openAnim.restart();
-            launcherContent.focusSearch();
+            if (launcherContent.item)
+                launcherContent.item.focusSearch();
         } else {
             openAnim.stop();
             closeAnim.restart();
