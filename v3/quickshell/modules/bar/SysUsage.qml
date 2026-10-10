@@ -23,6 +23,10 @@ QtObject {
 
     property real prevTotal: -1
     property real prevIdle: -1
+    property int ticks: 0
+
+    // Reloj compartido: TempSensors lee en el mismo tick para que todo caiga en un solo frame.
+    signal ticked(int n)
 
     readonly property FileView statFile: FileView {
         path: "/proc/stat"
@@ -42,18 +46,23 @@ QtObject {
         onTriggered: {
             root.statFile.reload();
             root.memFile.reload();
+            root.ticked(root.ticks++);
         }
     }
 
     function push(history, v) {
-        return [...history, v].slice(-root.historyLen);
+        const h = history.length < root.historyLen ? history.slice() : history.slice(1);
+        h.push(v);
+        return h;
     }
 
     function sampleCpu() {
-        const line = root.statFile.text().split("\n")[0];
-        const fields = line.trim().split(/\s+/).slice(1).map(Number);
-        const idle = fields[3] + (fields[4] || 0);
-        const total = fields.reduce((a, b) => a + b, 0);
+        const t = root.statFile.text();
+        const f = t.substring(5, t.indexOf("\n")).trim().split(" ");
+        let total = 0;
+        for (let i = 0; i < f.length; i++)
+            total += +f[i];
+        const idle = +f[3] + (+f[4] || 0);
 
         if (root.prevTotal >= 0) {
             const totalDelta = total - root.prevTotal;
@@ -66,25 +75,26 @@ QtObject {
         root.prevIdle = idle;
     }
 
+    function field(t, key) {
+        const i = t.indexOf(key);
+        return i < 0 ? NaN : parseInt(t.substring(i + key.length, t.indexOf("\n", i)));
+    }
+
     function sampleMem() {
-        const v = {};
-        for (const line of root.memFile.text().split("\n")) {
-            const m = line.match(/^(\w+):\s+(\d+)/);
-            if (m)
-                v[m[1]] = Number(m[2]);
-        }
-        const total = v.MemTotal || 0;
-        if (total <= 0)
+        const t = root.memFile.text();
+        const total = root.field(t, "MemTotal:");
+        if (!(total > 0))
             return;
         // MemAvailable: la cache de disco no cuenta como usada.
-        const available = v.MemAvailable !== undefined ? v.MemAvailable : total;
+        const av = root.field(t, "MemAvailable:");
+        const available = isNaN(av) ? total : av;
         root.mem = Math.max(0, Math.min(1, 1 - available / total));
         root.memHistory = root.push(root.memHistory, root.mem);
         root.memUsedGiB = (total - available) / 1048576;
         root.memTotalGiB = total / 1048576;
 
-        const swapTotal = v.SwapTotal || 0;
-        const swapUsed = swapTotal - (v.SwapFree || 0);
+        const swapTotal = root.field(t, "SwapTotal:") || 0;
+        const swapUsed = swapTotal - (root.field(t, "SwapFree:") || 0);
         root.swapTotalGiB = swapTotal / 1048576;
         root.swapUsedGiB = swapUsed / 1048576;
         root.swap = swapTotal > 0 ? swapUsed / swapTotal : 0;
