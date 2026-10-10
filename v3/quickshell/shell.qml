@@ -1,3 +1,7 @@
+//@ pragma Env QT_QPA_PLATFORMTHEME=
+//@ pragma IconTheme Adwaita
+// Sin el platformtheme gtk3, que carga GTK entero en el proceso (~40 MB).
+// El tema de iconos se fija a mano porque sin gtk3 Qt cae a hicolor.
 import QtQuick
 import Quickshell
 import "modules/bar" as Bar
