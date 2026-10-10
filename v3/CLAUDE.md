@@ -623,8 +623,11 @@ so repeat. Drawers can be driven without touching the cursor by adding a
 throwaway `IpcHandler` to the scratch copy and calling it with
 `quickshell ipc -p <scratch> call ...`. Toasts need the notification
 server, which the live shell owns: run the scratch under
-`dbus-run-session` and `notify-send` on that bus (then kill whatever the
-private bus activated: portals, at-spi, the dbus-daemon).
+`dbus-run-session` and `notify-send` on that bus. Careful: the private
+bus activates portals and an `at-spi-bus-launcher`, and that launcher
+rebinds the fixed path `$XDG_RUNTIME_DIR/at-spi/bus_0`; killing it
+afterwards leaves the session's real accessibility bus unreachable
+("Couldn't connect to accessibility bus") until at-spi is restarted.
 
 Never test against the user's live bar blind. Copy the whole `quickshell/`
 tree to the scratchpad, launch with `quickshell -p <scratch-path>` via
