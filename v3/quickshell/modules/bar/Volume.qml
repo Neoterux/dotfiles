@@ -135,6 +135,7 @@ Pill {
                 Slider {
                     uiScale: root.uiScale
                     onPressedChanged: root.sliderHeld = pressed
+                    Component.onDestruction: root.sliderHeld = false
                     value: root.sink && root.sink.audio ? root.sink.audio.volume / 1.5 : 0
                     onMoved: v => {
                         if (root.sink && root.sink.audio)
