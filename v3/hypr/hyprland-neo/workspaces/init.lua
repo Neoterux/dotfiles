@@ -135,6 +135,15 @@ function M.setup()
         animation = "popin 85%",
     })
 
+    -- Emulador de Android (XWayland): la pantalla del telefono y su barra de
+    -- botones son dos ventanas con class "Emulator". Sin `center` ni `size`:
+    -- moveria la barra lejos del telefono.
+    hl.window_rule({
+        name = "float-android-emulator",
+        match = { class = "^(Emulator)$" },
+        float = true,
+    })
+
     hl.window_rule({
         name = "float-opencv-viewer",
         match = { title = "^(OpenCV Viewer)(.*)$" },
