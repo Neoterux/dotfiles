@@ -126,7 +126,7 @@ function M.setup()
     -- tema tiene alpha y el blur de decoration esta prendido.
     hl.window_rule({
         name = "polkit-modal",
-        match = { class = "^(hyprpolkitagent)$" },
+        match = { class = "^(hyprpolkitagent|gcr-prompter)$" },
         float = true,
         center = true,
         pin = true,
