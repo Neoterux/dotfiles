@@ -47,11 +47,15 @@ local envs = {
     -- ~/.config/gtk-4.0/gtk.css. Una sola fuente de color para GTK y,
     -- via QT_QPA_PLATFORMTHEME=gtk3, tambien para Dolphin y demas Qt.
     --
-    -- Mismo cuento con el cursor: 'Nordzy Cursor' tampoco existe aca.
-    -- Instalados hay Adwaita, breeze* y Bibata-*; Bibata-Modern-Amber es
-    -- el que pega con el naranja #fe8019 del rice.
-    XCURSOR_THEME = 'Bibata-Modern-Amber',
+    -- Cursor: Nordzy (AUR nordzy-cursors + nordzy-hyprcursors). El nombre
+    -- viejo 'Nordzy Cursor' nunca existio; los temas instalados se llaman
+    -- 'Nordzy-cursors' (XCursor, apps GTK/Qt/X11) y 'Nordzy-hyprcursors'
+    -- (Hyprcursor, el que pinta Hyprland). Mantener ambos iguales aca, en
+    -- ~/.config/uwsm/env-hyprland, gtk-3.0/settings.ini y gsettings.
+    XCURSOR_THEME = 'Nordzy-cursors',
     XCURSOR_SIZE = '24',
+    HYPRCURSOR_THEME = 'Nordzy-hyprcursors',
+    HYPRCURSOR_SIZE = '24',
 
     GDK_BACKEND = 'wayland,x11,*',
     SDL_VIDEODRIVER = 'wayland',
