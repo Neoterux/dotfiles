@@ -170,6 +170,22 @@ function M.setup()
         size = "monitor_w*0.6 monitor_h*0.7",
     })
 
+    -- WPS flota: se abre para ver o editar algo puntual, no para vivir en el
+    -- tiling. El tamaño va solo en la ventana principal (al mapearse su titulo
+    -- es "WPS Office"); los dialogos y el splash comparten class y ya traen el
+    -- suyo.
+    hl.window_rule({
+        name = "wps-float",
+        match = { class = "^(wpsoffice|wps|et|wpp|wpspdf)$" },
+        float = true,
+    })
+    hl.window_rule({
+        name = "wps-main-size",
+        match = { class = "^(wpsoffice|wps|et|wpp|wpspdf)$", title = "^(.* - )?WPS Office$" },
+        center = true,
+        size = "monitor_w*0.85 monitor_h*0.85",
+    })
+
     -- Satty (el anotador de capturas que abre el bind de screenshot con
     -- `hyprshot --freeze --raw -m region | satty -f -`). Es un editor efimero de un
     -- solo uso: tilearlo reacomoda todo el workspace justo cuando uno solo
