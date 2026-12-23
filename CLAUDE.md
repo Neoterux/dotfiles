@@ -21,6 +21,9 @@ since these live outside $HOME and need root to install.
   (pam_unix's built-in ~2s anti-bruteforce delay, replaced with an explicit
   0.5s one via pam_faildelay.so). Run it once per machine; it asks for sudo
   itself and backs up the original file first.
+- `scripts/fix-nohang-protect.sh` — installs `etc/nohang/nohang.conf`, which
+  keeps nohang from killing the compositor and the rest of the session when
+  memory runs out. It restarts nohang.
 - `scripts/setup-keyring.sh` — installs `etc/pam.d/greetd` and
   `etc/pam.d/passwd`, so the GNOME keyring is also unlocked when logging in
   through a greeter, and follows password changes. The other half is
