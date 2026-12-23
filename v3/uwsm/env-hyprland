@@ -1,0 +1,27 @@
+# export AQ_DRM_DEVICES="/dev/dri/card0:/dev/dri/card1"
+export __TEST__="Configured Using uwsm"
+# 2026-09-04 (Claude): was "/dev/dri/card1". DRM card numbering is assigned in
+# probe order and is NOT stable across boots; if it ever shifts, Hyprland fails
+# to start. The by-path node is tied to the PCI address and is stable.
+# Also removed a stray "AR_DRM_DEVICES" line above — no such variable exists.
+# 2026-09-26: the by-path value above BROKE startup — AQ_DRM_DEVICES is a
+# ":"-separated list and "pci-0000:03:00.0-card" contains colons, so Aquamarine
+# split it into 3 bogus paths -> "Found no gpus" -> CBackend::create() abort loop.
+# Only one GPU is present, so leave it unset and let Aquamarine pick it. If you
+# ever need to pin it, use a colon-free udev symlink (see Hyprland wiki, Multi-GPU).
+# export AQ_DRM_DEVICES="/dev/dri/by-path/pci-0000:03:00.0-card"
+# 2026-09-26: matched to hyprland-neo/env/init.lua (single source of truth).
+export XCURSOR_SIZE="24"
+export XCURSOR_THEME="Nordzy-cursors"
+export HYPRCURSOR_SIZE="24"
+export HYPRCURSOR_THEME="Nordzy-hyprcursors"
+
+# 2026-09-26: GTK_THEME disabled. uwsm exports this into systemd --user, so
+# every app and the dbus-activated portals inherited it, overriding
+# gsettings (Adwaita + prefer-dark) and the gruvbox gtk.css tint. GTK3 has no
+# "Adwaita-dark" theme (only Default/Emacs in /usr/share/themes) and falls back
+# to light Adwaita; libadwaita ignores/complains about GTK_THEME. hyprland-neo's
+# env/init.lua deliberately leaves it unset -- keep it that way.
+# Rollback: env-hyprland.bak-2026-09-26-gtk
+# export GTK_THEME="Adwaita-dark"
+
