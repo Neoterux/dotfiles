@@ -48,6 +48,20 @@ IPC. The shell is a live product, not a one-off script: prioritize —
      quickshell launch env took anon RSS from ~232 MB to ~96 MB. It has
      to be in the env before the process starts (a `//@ pragma Env` is
      too late for the allocator).
+   - 2026-12-22, median of 3 launches with 3 bars: 79 -> 51 MB anon RSS.
+     `narenas:1,tcache:false`, zero decay and `thp:never` gave ~20 MB;
+     replacing the workspace glow `ShaderEffect` with a pre-rendered
+     `shaders/glow.png` (`bake-glow.py`) gave ~8 MB, because every visible
+     custom shader is compiled once per window. An empty 3-window config
+     is ~30 MB. No gain: `NativeTextRendering`, smaller atlas,
+     `QV4_FORCE_INTERPRETER`, `gc()`, `clip`. `QSG_RHI_BACKEND=vulkan`
+     lowers anon but adds ~80 MB of GTT, which is also system RAM.
+     After opening every drawer once it settles at ~67 MB (was ~94).
+   - RAM accounting (`SysUsage.qml`): `GPUReclaim` in /proc/meminfo is
+     TTM's pool of free pages. The kernel takes it back under pressure but
+     `MemAvailable` (and so `free`) counts it as used, so it is added to
+     available here. The bar graph is always 0..MemTotal so it matches the
+     percentage; only the drawer graph is zoomed, and it says its limit.
    - Things that live in a hidden window still cost: drawer contents are
      built on open and destroyed `Drawer.retainMs` (20s) after closing,
      and the launcher, the toast window and the wifi password panel are
