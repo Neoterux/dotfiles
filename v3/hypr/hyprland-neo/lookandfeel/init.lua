@@ -53,7 +53,12 @@ function M.setup()
         },
 
         decoration = {
-            rounding = 8,
+            -- Esquinas continuas como las de Apple (superelipse) en vez de un cuarto de
+            -- circulo. Con potencia 4 la curva entra mucho menos en la esquina, por eso
+            -- el radio es mayor: 14 se ve como ~8 de los circulares. Con 20 se comia el
+            -- contenido de las ventanas chicas.
+            rounding = 14,
+            rounding_power = 4,
 
             shadow = {
                 enabled = true,
