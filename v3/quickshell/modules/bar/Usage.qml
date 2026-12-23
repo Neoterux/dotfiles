@@ -29,22 +29,6 @@ Pill {
         text: "99%"
     }
 
-    TextMetrics {
-        id: rateMetrics
-        font.family: Colors.fontFamily
-        font.pixelSize: 10 * root.uiScale
-        text: "\u2193 9.9M"
-    }
-
-    component Rate: Text {
-        property string arrow
-        property real rate: 0
-        Layout.preferredWidth: rateMetrics.advanceWidth
-        text: arrow + NetUsage.fmtShort(rate).padStart(5)
-        font: rateMetrics.font
-        lineHeight: 0.9
-    }
-
     // Inline y no Repeater: el Repeater recrearia los Canvas en cada muestra.
     component Segment: RowLayout {
         id: seg
@@ -200,12 +184,14 @@ Pill {
         visible: NetRoute.online
         spacing: 0
 
-        Rate {
+        NetRate {
+            uiScale: root.uiScale
             arrow: "\u2193"
             rate: NetUsage.down
             color: Colors.netDown
         }
-        Rate {
+        NetRate {
+            uiScale: root.uiScale
             arrow: "\u2191"
             rate: NetUsage.up
             color: Colors.netUp

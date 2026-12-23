@@ -187,6 +187,11 @@ Quickshell recarga solo al guardar un `.qml`, pero **no** mira los
 `.qsb`: despues de rehornear hay que reiniciar el shell (o tocar
 cualquier `.qml`) o se sigue viendo el shader viejo.
 
+Tampoco ve bien lo nuevo al agregar tipos: un `.qml` recien creado falla la
+primera recarga ("X is not a type") y anda al tocar cualquier `.qml`. Un
+`component X:` inline nuevo en un archivo ya cargado falla siempre hasta
+reiniciar; en un archivo propio, no.
+
 Los que hay y donde se usan:
 
 | shader | lo usa | anima en reposo |
