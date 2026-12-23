@@ -75,6 +75,7 @@ IconButton {
         uiScale: root.uiScale
         shown: root.menuOpen
         dismissOnClickOutside: true
+        retainMs: 0
         onDismissed: {
             root.lastDismiss = Date.now();
             root.menuOpen = false;
@@ -90,55 +91,46 @@ IconButton {
             root.menuOpen = false;
         }
 
-        // El menu se arma recien al abrirlo: QsMenuOpener mantiene abierto
-        // el DBusMenu de la app mientras exista, y no tiene sentido tener
-        // uno vivo por cada item de la bandeja todo el tiempo. Sigue
-        // cargado durante la animacion de cierre (visible, no shown) para
-        // que no se vacie de golpe.
-        Loader {
-            active: menuDrawer.visible
-            width: root.menuWidth
+        // El menu se arma recien al abrirlo (retainMs: 0): QsMenuOpener
+        // mantiene abierto el DBusMenu de la app mientras exista.
+        //
+        // Los menus de bandeja pueden ser largos de verdad (remmina), de
+        // ahi el tope + scroll.
+        Item {
+            implicitWidth: root.menuWidth
+            implicitHeight: Math.min(list.implicitHeight, root.menuMaxHeight)
 
-            // Los menus de bandeja pueden ser largos de verdad (el de
-            // remmina lista todas las conexiones guardadas: se pasaba del
-            // borde inferior de la pantalla y las ultimas entradas
-            // quedaban fuera de alcance). De ahi el tope + scroll.
-            sourceComponent: Item {
-                implicitWidth: root.menuWidth
-                implicitHeight: Math.min(list.implicitHeight, root.menuMaxHeight)
+            Flickable {
+                id: flick
+                anchors.fill: parent
+                contentWidth: width
+                contentHeight: list.implicitHeight
+                clip: true
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
 
-                Flickable {
-                    id: flick
-                    anchors.fill: parent
-                    contentWidth: width
-                    contentHeight: list.implicitHeight
-                    clip: true
-                    interactive: contentHeight > height
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    TrayMenuList {
-                        id: list
-                        width: flick.width
-                        uiScale: root.uiScale
-                        menuHandle: root.trayItem ? root.trayItem.menu : null
-                        onEntryTriggered: root.menuOpen = false
-                    }
+                TrayMenuList {
+                    id: list
+                    width: flick.width
+                    uiScale: root.uiScale
+                    menuHandle: root.trayItem ? root.trayItem.menu : null
+                    onEntryTriggered: root.menuOpen = false
                 }
+            }
 
-                // Indicador de scroll: sin esto no hay ninguna pista de
-                // que el menu sigue mas abajo. Va afuera del Flickable --
-                // adentro seria hijo del contentItem y scrollearia junto
-                // con las entradas.
-                Rectangle {
-                    visible: flick.interactive
-                    width: 3 * root.uiScale
-                    height: Math.max(20 * root.uiScale, flick.height * (flick.height / flick.contentHeight))
-                    x: parent.width - width
-                    y: flick.contentHeight > 0 ? (flick.contentY / flick.contentHeight) * flick.height : 0
-                    radius: width / 2
-                    color: Colors.fg
-                    opacity: 0.25
-                }
+            // Indicador de scroll: sin esto no hay ninguna pista de
+            // que el menu sigue mas abajo. Va afuera del Flickable --
+            // adentro seria hijo del contentItem y scrollearia junto
+            // con las entradas.
+            Rectangle {
+                visible: flick.interactive
+                width: 3 * root.uiScale
+                height: Math.max(20 * root.uiScale, flick.height * (flick.height / flick.contentHeight))
+                x: parent.width - width
+                y: flick.contentHeight > 0 ? (flick.contentY / flick.contentHeight) * flick.height : 0
+                radius: width / 2
+                color: Colors.fg
+                opacity: 0.25
             }
         }
     }

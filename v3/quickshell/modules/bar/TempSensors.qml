@@ -13,31 +13,38 @@ QtObject {
     // [{ title, subtitle, sensors }], uno por chip
     property var devices: []
 
-    readonly property int fastInterval: 3000
+    // Cada 2 y 8 ticks de SysUsage (4s/16s), en el mismo frame que los graficos.
+    readonly property int fastInterval: 2 * SysUsage.interval
     // Leer un NVMe lo saca de APST; mas lento para no mantenerlo despierto.
-    readonly property int slowInterval: 15000
+    readonly property int slowInterval: 8 * SysUsage.interval
 
     readonly property Process discovery: Process {
         running: true
         // dir|input|chip|label|model
-        command: ["sh", "-c", "for d in /sys/class/hwmon/hwmon*; do c=$(cat \"$d/name\" 2>/dev/null); m=$(cat \"$d/device/model\" 2>/dev/null | sed 's/ *$//'); for t in \"$d\"/temp*_input; do [ -r \"$t\" ] || continue; l=$(cat \"${t%_input}_label\" 2>/dev/null); echo \"$d|$t|$c|$l|$m\"; done; done"]
+        // Solo builtins (read): un unico proceso en vez de ~25 cat/sed.
+        command: ["sh", "-c", "for d in /sys/class/hwmon/hwmon*; do c=; m=; read -r c 2>/dev/null < \"$d/name\"; read -r m 2>/dev/null < \"$d/device/model\"; for t in \"$d\"/temp*_input; do [ -r \"$t\" ] || continue; l=; read -r l 2>/dev/null < \"${t%_input}_label\"; echo \"$d|$t|$c|$l|$m\"; done; done"]
         stdout: StdioCollector {
             onStreamFinished: root.build(text)
         }
     }
 
-    readonly property Timer fastTimer: Timer {
-        interval: root.fastInterval
-        running: root.sensors.length > 0
-        repeat: true
-        onTriggered: root.reloadWhere(s => !s.slow)
-    }
+    // Drawers de Temps abiertos: sin ninguno solo se leen los sensores de la barra.
+    property int detailViewers: 0
+    readonly property bool detailed: detailViewers > 0
+    onDetailedChanged: if (detailed) root.reloadWhere(() => true)
 
-    readonly property Timer slowTimer: Timer {
-        interval: root.slowInterval
-        running: root.sensors.length > 0
-        repeat: true
-        onTriggered: root.reloadWhere(s => s.slow)
+    readonly property Connections ticker: Connections {
+        target: SysUsage
+        function onTicked(n) {
+            if (n % 2 || root.sensors.length === 0)
+                return;
+            const slow = n % 8 === 0;
+            const all = root.detailed;
+            for (const s of root.sensors) {
+                if ((all || s.onBar) && (slow || !s.slow))
+                    s.reload();
+            }
+        }
     }
 
     property Component sensorComponent: Component {

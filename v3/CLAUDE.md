@@ -28,14 +28,44 @@ IPC. The shell is a live product, not a one-off script: prioritize —
    `.SystemTray`) over polling. Where polling is unavoidable (CPU/mem/temp,
    which have no push API), keep intervals as loose as the UI can tolerate
    and reuse a single `FileView`/`Timer` instead of spawning a `Process`
-   per tick. Current cadence: CPU+mem+temps every 2s (`PerformanceTab.qml`,
-   only while the dashboard is open), bar temps every 3s for CPU/GPU and
-   15s for NVMe (`TempSensors.qml` — an NVMe temp read is an admin command
-   that wakes the drive out of APST, so don't tighten that one), bar
-   CPU/RAM graphs every 2s (`SysUsage.qml`, /proc only), network
-   route check every 10s (`NetworkStatus.qml`), backlight every 1s only
-   while a backlight device exists, uptime every 60s. Loosen these
-   first if memory/CPU ever becomes a real concern.
+   per tick. Current cadence: bar CPU/RAM graphs every 2s (`SysUsage.qml`,
+   /proc only) and that same timer is the shared clock: `SysUsage.ticked`
+   drives bar temps every 2nd tick (4s, CPU/GPU) and every 8th (16s, NVMe)
+   so every bar repaint lands in one frame (`TempSensors.qml` — an NVMe
+   temp read is an admin command that wakes the drive out of APST, so
+   don't tighten that one; with the Temps drawer closed only the sensors
+   shown on the bar are read). `PerformanceTab.qml` reuses SysUsage/
+   TempSensors and only adds cpufreq + diskstats every 2s while the
+   dashboard is open. Default route every 10s from `/proc/net/route`
+   (`NetRoute.qml`, one for all bars, no `ip` process), backlight every
+   1s via `FileView` only while a backlight device exists, uptime every
+   60s. Never poll by spawning a `Process` per tick (fork+exec costs far
+   more than the read).
+   - **Memory, measured**: the jemalloc that quickshell links (not glibc
+     malloc) defaults to 4 arenas per CPU, and that alone is ~130 MB of
+     RSS here. `MALLOC_ARENA_MAX` (in `autostart/init.lua`) is a glibc
+     variable and does nothing for it; `MALLOC_CONF=narenas:2` in the
+     quickshell launch env took anon RSS from ~232 MB to ~96 MB. It has
+     to be in the env before the process starts (a `//@ pragma Env` is
+     too late for the allocator).
+   - 2026-12-22, median of 3 launches with 3 bars: 79 -> 51 MB anon RSS.
+     `narenas:1,tcache:false`, zero decay and `thp:never` gave ~20 MB;
+     replacing the workspace glow `ShaderEffect` with a pre-rendered
+     `shaders/glow.png` (`bake-glow.py`) gave ~8 MB, because every visible
+     custom shader is compiled once per window. An empty 3-window config
+     is ~30 MB. No gain: `NativeTextRendering`, smaller atlas,
+     `QV4_FORCE_INTERPRETER`, `gc()`, `clip`. `QSG_RHI_BACKEND=vulkan`
+     lowers anon but adds ~80 MB of GTT, which is also system RAM.
+     After opening every drawer once it settles at ~67 MB (was ~94).
+   - RAM accounting (`SysUsage.qml`): `GPUReclaim` in /proc/meminfo is
+     TTM's pool of free pages. The kernel takes it back under pressure but
+     `MemAvailable` (and so `free`) counts it as used, so it is added to
+     available here. The bar graph is always 0..MemTotal so it matches the
+     percentage; only the drawer graph is zoomed, and it says its limit.
+   - Things that live in a hidden window still cost: drawer contents are
+     built on open and destroyed `Drawer.retainMs` (20s) after closing,
+     and the launcher, the toast window and the wifi password panel are
+     `LazyLoader`s that only exist while visible.
 3. **Extensibility** — new integrations (Discord/Steam-style tray applets,
    media players, future dashboards) should slot into the existing
    patterns below rather than growing new ad hoc mechanisms.
@@ -62,7 +92,9 @@ quickshell/
       TempSensors.qml         pragma Singleton: discovers /sys/class/hwmon once,
                                one FileView per sensor, shared by every bar
       Usage.qml               CPU + RAM sparklines on the bar, bigger ones in its drawer
-      SysUsage.qml            pragma Singleton: /proc/stat + /proc/meminfo, 90s history
+      SysUsage.qml            pragma Singleton: /proc/stat + /proc/meminfo, 90s history,
+                               and the shared 2s tick (`ticked`) other pollers ride on
+      NetRoute.qml            pragma Singleton: default route from /proc/net/route
       Sparkline.qml           Canvas line+fill for a 0..1 series (repaints per sample only)
     tray/                    SystemTrayRow.qml + TrayItem.qml (StatusNotifierItem/SNI)
     drawer/Drawer.qml        the ONE shared dropdown/popup component (see below)
@@ -100,6 +132,14 @@ The shared dropdown used by Clock, Volume, BluetoothButton, PowerMenu.
 It's a `PopupWindow` anchored to the item that opens it (`anchorItem`),
 sized to its content, glass background (`Colors.bgTranslucent` + Hyprland
 compositor blur, see below) + shadow + open/scale animation.
+
+Its content is a `default property Component`: whatever a module declares
+inside `Drawer { }` is wrapped in a Component and only instantiated while
+the drawer is shown (plus `retainMs`, 20s by default; 0 for tray menus,
+which keep a DBusMenu open while alive). Consequences: exactly one root
+child, and ids inside the content are not reachable from the module (the
+volume slider reports `pressed` through a property on the module for
+`hoverHold`).
 
 **La tarjeta ya NO es un `Rectangle`: la dibuja un fragment shader**
 (`shaders/drawer_card.frag`, ver la seccion Shaders). Redondeada abajo y
@@ -614,7 +654,31 @@ Testable outside a live session: stub `hl` and `require` the modules under
 plain `lua` (both are pure data transforms), which is how the current
 profiles were validated.
 
+## Process-level settings
+
+`shell.qml` sets `//@ pragma Env QT_QPA_PLATFORMTHEME=` (empty) and
+`//@ pragma IconTheme Adwaita`: the session-wide `gtk3` platform theme
+loads all of GTK into the shell (~40 MB RSS, 4 threads) for nothing,
+since every Text sets its own font and nothing uses Controls. Icon
+resolution (`hasThemeIcon`) was checked to give identical results. Pragma
+lines must be the first lines of the file. `QSG_RENDER_LOOP=basic` saves
+another ~20 MB but was rejected: animations step at 60 Hz instead of the
+monitor rate, and a swap waiting on a frame callback blocks the QML thread.
+
 ## Testing changes
+
+To measure: run a scratch copy with the live process env
+(`/proc/<pid>/environ`), let it settle 30s and compare utime+stime and
+RssAnon over 20-30s windows; startup RSS varies ~10 MB between launches,
+so repeat. Drawers can be driven without touching the cursor by adding a
+throwaway `IpcHandler` to the scratch copy and calling it with
+`quickshell ipc -p <scratch> call ...`. Toasts need the notification
+server, which the live shell owns: run the scratch under
+`dbus-run-session` and `notify-send` on that bus. Careful: the private
+bus activates portals and an `at-spi-bus-launcher`, and that launcher
+rebinds the fixed path `$XDG_RUNTIME_DIR/at-spi/bus_0`; killing it
+afterwards leaves the session's real accessibility bus unreachable
+("Couldn't connect to accessibility bus") until at-spi is restarted.
 
 Never test against the user's live bar blind. Copy the whole `quickshell/`
 tree to the scratchpad, launch with `quickshell -p <scratch-path>` via

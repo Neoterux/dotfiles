@@ -1,14 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "../../theme"
 import "../drawer"
 
 // Icono de red + drawer completo (wifi y cableado). El icono en si sigue
-// derivando el estado de `ip -j route show default` (ver comentario
-// original mas abajo): es lo mas simple para decidir el glifo/color sin
-// importar el backend. El contenido del drawer, en cambio, usa
+// derivando el estado de la ruta por defecto (NetRoute.qml): es lo mas
+// simple para decidir el glifo/color sin importar el backend. El contenido del drawer, en cambio, usa
 // Quickshell.Networking (NetworkManager via DBus, reactivo) para listar
 // y controlar redes de verdad -- separar ambas cosas evita que el icono
 // de la barra dependa de que exista un dispositivo wifi/NetworkManager.
@@ -18,8 +18,8 @@ IconButton {
     required property var panelWindow
     property bool expanded: false
 
-    property bool online: false
-    property string iface: ""
+    readonly property bool online: NetRoute.online
+    readonly property string iface: NetRoute.iface
 
     // Cableado: md-ethernet (el puerto RJ45), no fa-plug -- ese es un
     // enchufe/conector generico y no se lee como "red por cable".
@@ -61,41 +61,8 @@ IconButton {
     }
 
     Process {
-        id: proc
-        command: ["ip", "-j", "route", "show", "default"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const routes = JSON.parse(text);
-                    if (routes.length > 0) {
-                        root.online = true;
-                        root.iface = routes[0].dev;
-                    } else {
-                        root.online = false;
-                        root.iface = "";
-                    }
-                } catch (e) {
-                    root.online = false;
-                    root.iface = "";
-                }
-            }
-        }
-    }
-
-    Process {
         id: nmtui
         command: ["kitty", "--", "nmtui"]
-    }
-
-    Timer {
-        interval: 10000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            proc.running = false;
-            proc.running = true;
-        }
     }
 
     onLeftClicked: root.expanded = !root.expanded
@@ -112,10 +79,26 @@ IconButton {
             root.wifiDevice.scannerEnabled = root.expanded;
     }
 
-    NetworkPasswordPanel {
-        id: pwPanel
-        panelScreen: root.panelWindow.screen
-        uiScale: root.uiScale
+    // Se crea al pedir la contraseña y se destruye al cerrarse.
+    property var pwNetwork: null
+
+    function askPassword(net) {
+        if (pwLoader.item)
+            pwLoader.item.openFor(net);
+        else
+            root.pwNetwork = net;
+    }
+
+    LazyLoader {
+        id: pwLoader
+        active: root.pwNetwork !== null
+
+        NetworkPasswordPanel {
+            panelScreen: root.panelWindow.screen
+            uiScale: root.uiScale
+            Component.onCompleted: openFor(root.pwNetwork)
+            onVisibleChanged: if (!visible) root.pwNetwork = null
+        }
     }
 
     Drawer {
@@ -480,7 +463,7 @@ IconButton {
                                         if (netRow.modelData.known || netRow.modelData.security === WifiSecurityType.Open)
                                             netRow.modelData.connect();
                                         else
-                                            pwPanel.openFor(netRow.modelData);
+                                            root.askPassword(netRow.modelData);
                                     }
                                 }
 

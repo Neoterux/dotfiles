@@ -67,6 +67,12 @@ PanelWindow {
         }
     }
 
+    // Launcher.qml lo crea ya con `shown` en true (LazyLoader).
+    Component.onCompleted: if (shown) {
+        openAnim.restart();
+        launcherContent.focusSearch();
+    }
+
     onShownChanged: {
         if (shown) {
             closeAnim.stop();

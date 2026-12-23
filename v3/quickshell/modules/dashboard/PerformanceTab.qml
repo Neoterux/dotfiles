@@ -2,28 +2,25 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
 import "../../theme"
+import "../bar"
 
 // Pestaña "Performance": uso/temperatura de CPU, GPU y memoria, uso de
-// disco y actividad de lectura/escritura. Los sensores de temperatura
-// salen de /sys/class/hwmon (k10temp / amdgpu en esta maquina), resueltos
-// dinamicamente en vez de hardcodear "hwmon0" porque ese numero puede
-// cambiar entre reinicios.
+// disco y actividad de lectura/escritura. Las temperaturas (k10temp /
+// amdgpu) salen de TempSensors.
 ColumnLayout {
     id: root
     spacing: 18 * uiScale
 
     property real uiScale: 1.0
-    property real cpuUsage: 0
-    property real memUsage: 0
-    property real cpuTempC: 0
-    property real gpuTempC: 0
-    property string memUsedText: ""
-    property string memTotalText: ""
-
-    property real prevTotal: -1
-    property real prevIdle: -1
-    property string cpuTempPath: ""
-    property string gpuTempPath: ""
+    // CPU/RAM y temperaturas salen de los singletons de la barra: sin lecturas duplicadas.
+    readonly property real cpuUsage: SysUsage.cpu
+    readonly property real memUsage: SysUsage.mem
+    readonly property string memUsedText: SysUsage.memUsedGiB.toFixed(1) + "GiB"
+    readonly property string memTotalText: SysUsage.memTotalGiB.toFixed(0) + "GiB"
+    readonly property var cpuTemp: TempSensors.sensors.find(s => s.chip === "k10temp" && s.path.endsWith("/temp1_input")) || null
+    readonly property var gpuTemp: TempSensors.sensors.find(s => s.chip === "amdgpu" && s.path.endsWith("/temp2_input")) || TempSensors.sensors.find(s => s.chip === "amdgpu" && s.path.endsWith("/temp1_input")) || null
+    readonly property real cpuTempC: cpuTemp && !isNaN(cpuTemp.celsius) ? cpuTemp.celsius : 0
+    readonly property real gpuTempC: gpuTemp && !isNaN(gpuTemp.celsius) ? gpuTemp.celsius : 0
 
     // "Energia": esta maquina no tiene sensor de consumo (watts) --
     // ni RAPL ni power1_input en amdgpu/k10temp -- asi que se usa la
@@ -53,30 +50,6 @@ ColumnLayout {
     // no dispara `watchChanges` (inotify) de forma confiable porque el
     // contenido se regenera al leer en vez de "cambiar" de verdad, hace
     // falta `.reload()` explicito + `onLoaded` para efectivamente releer.
-    FileView {
-        id: statFile
-        path: "/proc/stat"
-        onLoaded: root.sampleCpu()
-    }
-
-    FileView {
-        id: memFile
-        path: "/proc/meminfo"
-        onLoaded: root.sampleMem()
-    }
-
-    FileView {
-        id: cpuTempFile
-        path: root.cpuTempPath
-        onLoaded: root.sampleTemps()
-    }
-
-    FileView {
-        id: gpuTempFile
-        path: root.gpuTempPath
-        onLoaded: root.sampleTemps()
-    }
-
     FileView {
         id: cpuFreqFile
         path: "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
@@ -137,64 +110,6 @@ ColumnLayout {
         }
     }
 
-    Process {
-        id: hwmonDetect
-        // Recorre /sys/class/hwmon/*/name buscando k10temp (CPU AMD) y
-        // amdgpu (GPU), imprime "k10temp:<ruta>" y "amdgpu:<ruta>" para
-        // parsear el resultado.
-        command: ["sh", "-c", "for d in /sys/class/hwmon/*/; do n=$(cat \"$d/name\" 2>/dev/null); if [ \"$n\" = k10temp ]; then echo \"cpu:${d}temp1_input\"; fi; if [ \"$n\" = amdgpu ]; then f=\"${d}temp2_input\"; [ -f \"$f\" ] || f=\"${d}temp1_input\"; echo \"gpu:$f\"; fi; done"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                for (const line of text.trim().split("\n")) {
-                    const [kind, path] = line.split(":");
-                    if (kind === "cpu")
-                        root.cpuTempPath = path;
-                    else if (kind === "gpu")
-                        root.gpuTempPath = path;
-                }
-            }
-        }
-    }
-
-    function sampleCpu() {
-        const line = statFile.text().split("\n")[0];
-        const fields = line.trim().split(/\s+/).slice(1).map(Number);
-        const idle = fields[3] + (fields[4] || 0);
-        const total = fields.reduce((a, b) => a + b, 0);
-
-        if (root.prevTotal >= 0) {
-            const totalDelta = total - root.prevTotal;
-            const idleDelta = idle - root.prevIdle;
-            if (totalDelta > 0)
-                root.cpuUsage = Math.max(0, Math.min(1, 1 - idleDelta / totalDelta));
-        }
-        root.prevTotal = total;
-        root.prevIdle = idle;
-    }
-
-    function sampleMem() {
-        const values = {};
-        for (const line of memFile.text().split("\n")) {
-            const m = line.match(/^(\w+):\s+(\d+)/);
-            if (m)
-                values[m[1]] = Number(m[2]);
-        }
-        const total = values.MemTotal || 0;
-        const available = values.MemAvailable !== undefined ? values.MemAvailable : total;
-        if (total > 0) {
-            root.memUsage = Math.max(0, Math.min(1, 1 - available / total));
-            root.memUsedText = (((total - available) / 1048576).toFixed(1)) + "GiB";
-            root.memTotalText = ((total / 1048576).toFixed(0)) + "GiB";
-        }
-    }
-
-    function sampleTemps() {
-        if (root.cpuTempPath)
-            root.cpuTempC = Math.round(Number(cpuTempFile.text().trim()) / 1000);
-        if (root.gpuTempPath)
-            root.gpuTempC = Math.round(Number(gpuTempFile.text().trim()) / 1000);
-    }
-
     function sampleFreq() {
         try {
             root.cpuFreqGhz = Number(cpuFreqFile.text().trim()) / 1000000;
@@ -241,7 +156,6 @@ ColumnLayout {
     }
 
     Component.onCompleted: {
-        hwmonDetect.running = true;
         blockListProc.running = true;
         dfProc.running = true;
     }
@@ -252,14 +166,7 @@ ColumnLayout {
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            statFile.reload();
-            memFile.reload();
-            if (root.cpuTempPath)
-                cpuTempFile.reload();
-            if (root.gpuTempPath)
-                gpuTempFile.reload();
             cpuFreqFile.reload();
-            cpuFreqMaxFile.reload();
             diskstatsFile.reload();
         }
     }
@@ -267,8 +174,7 @@ ColumnLayout {
     // El uso de disco cambia lento -- 30s alcanza de sobra, no hace
     // falta la cadencia de 2s del resto de las metricas. Toggle
     // false->true (no solo `= true`) para forzar el reinicio del
-    // Process aunque ya haya terminado -- mismo patron que usa el
-    // Timer de NetworkStatus.qml.
+    // Process aunque ya haya terminado.
     Timer {
         interval: 30000
         running: true
@@ -292,7 +198,7 @@ ColumnLayout {
                 size: 106
                 value: root.gpuTempC / 100
                 ringColor: Colors.network
-                bigText: root.gpuTempPath ? (root.gpuTempC + "°C") : "—"
+                bigText: root.gpuTemp ? (root.gpuTempC + "°C") : "—"
             }
         }
 
@@ -306,8 +212,8 @@ ColumnLayout {
                 size: 106
                 value: root.cpuUsage
                 ringColor: Colors.cpu
-                bigText: root.cpuTempPath ? (root.cpuTempC + "°C") : Math.round(root.cpuUsage * 100) + "%"
-                smallText: root.cpuTempPath ? (Math.round(root.cpuUsage * 100) + "% uso") : ""
+                bigText: root.cpuTemp ? (root.cpuTempC + "°C") : Math.round(root.cpuUsage * 100) + "%"
+                smallText: root.cpuTemp ? (Math.round(root.cpuUsage * 100) + "% uso") : ""
             }
         }
 

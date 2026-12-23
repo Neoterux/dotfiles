@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
 import "../tray"
@@ -38,19 +37,9 @@ Item {
     Rectangle {
         id: barBg
         anchors.fill: parent
-        color: Colors.bgTranslucent
-        opacity: 0.95
-    }
-
-    MultiEffect {
-        anchors.fill: barBg
-        source: barBg
-        z: barBg.z - 1
-        shadowEnabled: true
-        shadowColor: "#66000000"
-        shadowBlur: 0.5
-        shadowVerticalOffset: 2
-        blurMax: 16
+        // El MultiEffect de sombra que habia aca caia fuera de la ventana y solo
+        // redibujaba el fondo una vez mas: este alfa es ese resultado (medido, +-3/255).
+        color: Qt.rgba(Colors.bgTranslucent.r, Colors.bgTranslucent.g, Colors.bgTranslucent.b, 0.8537)
     }
 
     // La mitad del contorno que le toca a la barra cuando hay un drawer
