@@ -32,6 +32,8 @@ QtObject {
     readonly property color clock: "#8ec07c"
     readonly property color memory: "#fabd2f"
     readonly property color cpu: "#b8bb26"
+    readonly property color netDown: "#83a598"
+    readonly property color netUp: "#d3869b"
     // Programas, kernel, GPU, drivers: distinguibles tambien con daltonismo.
     readonly property var memoryParts: ["#c98a1b", "#4a8fd0", "#e0503c", "#8f7fd6"]
 

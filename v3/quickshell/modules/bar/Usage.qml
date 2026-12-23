@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../theme"
 import "../drawer"
 
-// Graficos de CPU y RAM en la barra; en grande en el drawer.
+// CPU, RAM y red en la barra; en grande en el drawer.
 Pill {
     id: root
 
@@ -18,12 +18,31 @@ Pill {
         return Math.round(v * 100) + "%";
     }
 
+    // En 1920 px el mini grafico de red choca con el reloj: quedan los numeros.
+    readonly property bool roomy: root.panelWindow && root.panelWindow.width / root.uiScale >= 2200
+
     // Ancho fijo para que la barra no salte al cambiar de digitos.
     TextMetrics {
         id: pctMetrics
         font.family: Colors.fontFamily
         font.pixelSize: root.fontPixelSize
         text: "99%"
+    }
+
+    TextMetrics {
+        id: rateMetrics
+        font.family: Colors.fontFamily
+        font.pixelSize: 10 * root.uiScale
+        text: "\u2193 9.9M"
+    }
+
+    component Rate: Text {
+        property string arrow
+        property real rate: 0
+        Layout.preferredWidth: rateMetrics.advanceWidth
+        text: arrow + NetUsage.fmtShort(rate).padStart(5)
+        font: rateMetrics.font
+        lineHeight: 0.9
     }
 
     // Inline y no Repeater: el Repeater recrearia los Canvas en cada muestra.
@@ -84,6 +103,7 @@ Pill {
             fillAlpha: 0.16
         }
         property real value: 0
+        property string valueText: root.pct(card.value)
         property string detail
         spacing: 6 * root.uiScale
 
@@ -99,7 +119,7 @@ Pill {
             }
 
             Text {
-                text: root.pct(card.value)
+                text: card.valueText
                 color: Colors.fg
                 font.family: Colors.fontFamily
                 font.pixelSize: 12 * root.uiScale
@@ -157,6 +177,41 @@ Pill {
         }
     }
 
+    Item {
+        visible: NetRoute.online
+        implicitWidth: 4 * root.uiScale
+    }
+
+    Rectangle {
+        visible: NetRoute.online && root.roomy
+        implicitWidth: 46 * root.uiScale
+        implicitHeight: 14 * root.uiScale
+        radius: 3 * root.uiScale
+        color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.08)
+
+        NetGraph {
+            anchors.fill: parent
+            anchors.margins: 1
+            lineWidth: Math.max(1, 1.2 * root.uiScale)
+        }
+    }
+
+    ColumnLayout {
+        visible: NetRoute.online
+        spacing: 0
+
+        Rate {
+            arrow: "\u2193"
+            rate: NetUsage.down
+            color: Colors.netDown
+        }
+        Rate {
+            arrow: "\u2191"
+            rate: NetUsage.up
+            color: Colors.netUp
+        }
+    }
+
     onLeftClicked: root.expanded = !root.expanded
 
     Drawer {
@@ -202,8 +257,27 @@ Pill {
                 uiScale: root.uiScale
             }
 
+            Card {
+                visible: NetRoute.online
+                Layout.fillWidth: true
+                title: "RED"
+                tint: Colors.netDown
+                valueText: NetUsage.linkMbps > 0 ? (NetUsage.linkUse * 100).toFixed(1) + "% del enlace" : ""
+                graph: NetGraph {
+                    lineWidth: 1.6 * root.uiScale
+                }
+                detail: NetUsage.iface + (NetUsage.linkMbps > 0 ? " \u00b7 " + (NetUsage.linkMbps >= 1000 ? NetUsage.linkMbps / 1000 + " Gbps" : NetUsage.linkMbps + " Mbps") : "")
+            }
+
+            NetBreakdown {
+                visible: NetRoute.online
+                Layout.fillWidth: true
+                Layout.topMargin: -4 * root.uiScale
+                uiScale: root.uiScale
+            }
+
             Text {
-                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s"
+                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s" + (NetRoute.online ? " \u00b7 grafico de red hasta " + NetUsage.fmt(NetUsage.ceiling, "B/s") : "")
                 color: Colors.fg
                 opacity: 0.4
                 font.family: Colors.fontFamily

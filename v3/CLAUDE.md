@@ -95,10 +95,14 @@ quickshell/
                                + hover drawer with every hwmon sensor
       TempSensors.qml         pragma Singleton: discovers /sys/class/hwmon once,
                                one FileView per sensor, shared by every bar
-      Usage.qml               CPU + RAM sparklines on the bar, bigger ones in its drawer
+      Usage.qml               CPU + RAM + network on the bar, bigger graphs in its drawer
+                               (the network mini graph only on bars >= 2200 px wide)
       SysUsage.qml            pragma Singleton: /proc/stat + /proc/meminfo, 90s history,
                                and the shared 2s tick (`ticked`) other pollers ride on
       NetRoute.qml            pragma Singleton: default route from /proc/net/route
+      NetUsage.qml            pragma Singleton: bytes/s of the default-route interface from
+                               /proc/net/dev on the SysUsage tick (docker0/veth/br-* are
+                               left out: they would count the same packets twice)
       Sparkline.qml           Canvas line+fill for a 0..1 series (repaints per sample only)
     tray/                    SystemTrayRow.qml + TrayItem.qml (StatusNotifierItem/SNI)
     drawer/Drawer.qml        the ONE shared dropdown/popup component (see below)
