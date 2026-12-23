@@ -53,3 +53,8 @@ require('hyprland-neo/zoom').setup()
 -- ## PC de IA (ArchAI)  ##
 -- ########################
 require('hyprland-neo/archai').setup()
+
+-- ##########################
+-- ## PC de IA (AIMachine) ##
+-- ##########################
+require('hyprland-neo/aimachine').setup()
