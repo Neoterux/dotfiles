@@ -161,7 +161,6 @@ Item {
                 NetworkStatus { id: networkStatus; uiScale: root.uiScale; panelWindow: root.panelWindow }
                 BluetoothButton { id: bluetoothButton; uiScale: root.uiScale; panelWindow: root.panelWindow }
                 NotificationCenter { id: notificationCenter; uiScale: root.uiScale; panelWindow: root.panelWindow }
-                Xwayland { uiScale: root.uiScale }
                 Terminal { uiScale: root.uiScale }
                 Processes { uiScale: root.uiScale }
                 PowerMenu { id: powerMenu; uiScale: root.uiScale; panelWindow: root.panelWindow }
