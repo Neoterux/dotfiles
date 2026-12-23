@@ -296,10 +296,27 @@
 
     // ---------------------------------------------------------------- glass
     // Vidrio como el resto del rice: fondo con alpha + blur del compositor.
+    // Fondos mas oscuros que el Gruvbox Dark Hard original (#1d2021): casi
+    // negro, con la misma translucidez para que el blur siga viendose.
     "experimental.theme_overrides": {
         "background.appearance": "blurred",
-        "background": "#1e2122f5",
-        "hint.background": "#1e2122",
+        "background": "#0b0c0df5",
+        "surface.background": "#0b0c0df5",
+        "elevated_surface.background": "#111314",
+        "title_bar.background": "#08090af5",
+        "title_bar.inactive_background": "#08090af5",
+        "status_bar.background": "#08090af5",
+        "toolbar.background": "#0b0c0d00",
+        "tab_bar.background": "#08090af5",
+        "tab.inactive_background": "#08090a00",
+        "tab.active_background": "#0b0c0d",
+        "panel.background": "#0b0c0df5",
+        "terminal.background": "#0b0c0d00",
+        "editor.gutter.background": "#00000000",
+        "editor.active_line.background": "#ffffff0a",
+        "border": "#1c1e1f",
+        "border.variant": "#151718",
+        "hint.background": "#111314",
         "syntax": {
             "comment": {
                 "font_style": "italic",
