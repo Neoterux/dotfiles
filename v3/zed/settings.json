@@ -11,6 +11,18 @@
 // Mapa de nombres VS Code -> Zed: https://zed.dev/docs/migrate/vs-code
 {
     // ---------------------------------------------------------------- base
+    "agent_servers": {
+        "Claude Code (Work)": {
+            "type": "custom",
+            "command": "/home/neoterux/.local/bin/claude-sp",
+            "args": [
+                "--chrome"
+            ]
+        },
+        "claude-acp": {
+            "type": "registry"
+        }
+    },
     "base_keymap": "VSCode",
     "telemetry": {
         "diagnostics": false,
@@ -201,10 +213,15 @@
         },
     },
     "agent": {
+        "threads_sidebar": {
+            "position": "right"
+        },
         "dock": "right",
         "default_model": {
-            "provider": "AIMachine",
-            "model": "qwen3-coder-30b",
+            "effort": "low",
+            "enable_thinking": true,
+            "provider": "openai",
+            "model": "gpt-5.6-sol",
         },
     },
     "edit_predictions": {
