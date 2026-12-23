@@ -52,6 +52,7 @@ PKGS=(
     "Hyprland:hyprland"          "quickshell:quickshell"
     "hyprctl:hyprland"           "hyprpaper:hyprpaper"
     "hyprlock:hyprlock"          "hyprshot:hyprshot"
+    "hypridle:hypridle"
     "kitty:kitty"                "rofi:rofi"
     "wofi:wofi"                  "cliphist:cliphist"
     # brightnessctl y NO light: `light` solo existe en AUR, y pacman aborta
@@ -187,6 +188,19 @@ if ! systemctl is-active bluetooth >/dev/null 2>&1; then
     warn "  arreglalo con: sudo systemctl enable --now bluetooth"
 else
     ok "bluetooth activo"
+fi
+
+# --- bloqueo automatico ----------------------------------------------------
+# hypridle trae su unidad; la config es hypr/hypridle.conf.
+head_ "bloqueo automatico (hypridle)"
+if systemctl --user is-enabled hypridle >/dev/null 2>&1; then
+    ok "hypridle habilitado"
+elif (( CHECK || DRY )); then
+    warn "hypridle sin habilitar -- systemctl --user enable --now hypridle"
+elif systemctl --user enable --now hypridle >/dev/null 2>&1; then
+    ok "hypridle habilitado"
+else
+    warn "no se pudo habilitar hypridle (falta el paquete?)"
 fi
 
 # --- 6. diagnostico de iconos ---------------------------------------------
