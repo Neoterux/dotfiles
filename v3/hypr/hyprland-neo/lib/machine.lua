@@ -233,6 +233,7 @@ local function normalize_session(raw, warn)
                 command = entry.command,
                 cwd = type(entry.cwd) == "string" and entry.cwd or nil,
                 workspace = workspace ~= nil and workspace_id(workspace) or nil,
+                class = type(entry.class) == "string" and entry.class ~= "" and entry.class or nil,
             }
         end
     end
