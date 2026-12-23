@@ -147,6 +147,10 @@ Pill {
             readonly property string resolvedIconName: {
                 if (!wsDelegate.appId)
                     return "";
+                // byId()/heuristicLookup() no avisan cuando termina el escaneo
+                // de los .desktop, y la barra arranca antes: leer la lista
+                // hace que el binding se recalcule al llenarse.
+                DesktopEntries.applications.values;
                 const entry = DesktopEntries.byId(wsDelegate.appId) || DesktopEntries.heuristicLookup(wsDelegate.appId);
                 const name = entry ? entry.icon : wsDelegate.appId;
                 return Quickshell.hasThemeIcon(name) ? name : "";
