@@ -60,8 +60,13 @@ IPC. The shell is a live product, not a one-off script: prioritize —
    - RAM accounting (`SysUsage.qml`): `GPUReclaim` in /proc/meminfo is
      TTM's pool of free pages. The kernel takes it back under pressure but
      `MemAvailable` (and so `free`) counts it as used, so it is added to
-     available here. The bar graph is always 0..MemTotal so it matches the
-     percentage; only the drawer graph is zoomed, and it says its limit.
+     available here. Swap lives in zram, i.e. in RAM: `memUsedGiB` and the
+     percentage count that data at its uncompressed size (as "Programas"),
+     so they read higher than `free`/`htop` and can exceed MemTotal (the
+     percentage is capped at 100). `memPhysicalGiB`, shown in the drawer,
+     is the number those tools report. The bar graph is always 0..MemTotal
+     so it matches the percentage; only the drawer graph is zoomed, and it
+     says its limit.
    - Things that live in a hidden window still cost: drawer contents are
      built on open and destroyed `Drawer.retainMs` (20s) after closing,
      and the launcher, the toast window and the wifi password panel are

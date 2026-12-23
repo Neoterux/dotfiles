@@ -80,6 +80,15 @@ ColumnLayout {
     }
 
     Text {
+        visible: SysUsage.zramDataGiB > 0
+        text: "RAM física: " + root.fmt(SysUsage.memPhysicalGiB) + " (" + Math.round(SysUsage.memPhysicalGiB / SysUsage.memTotalGiB * 100) + "%) · swap: " + root.fmt(SysUsage.zramDataGiB) + " en " + root.fmt(SysUsage.zramPoolGiB)
+        color: Colors.fg
+        opacity: 0.55
+        font.family: Colors.fontFamily
+        font.pixelSize: 10 * root.uiScale
+    }
+
+    Text {
         text: "Caché de disco y GPU (liberable): " + root.fmt(SysUsage.memCacheGiB)
         color: Colors.fg
         opacity: 0.55

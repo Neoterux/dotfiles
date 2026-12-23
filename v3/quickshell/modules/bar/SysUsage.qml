@@ -15,7 +15,13 @@ QtObject {
     property real swap: 0
     property var cpuHistory: []
 
+    // Lo que ocuparian los datos en uso sin comprimir: puede pasar de memTotalGiB.
     property real memUsedGiB: 0
+    // Lo mismo que reportan free/htop: la swap en zram cuenta ya comprimida.
+    property real memPhysicalGiB: 0
+    // Datos guardados en la zram y RAM que ocupan; 0 sin zram.
+    property real zramDataGiB: 0
+    property real zramPoolGiB: 0
     property real memTotalGiB: 0
     // GiB: programas, kernel, GPU, resto sin desglosar; suman memUsedGiB
     property var memParts: [0, 0, 0, 0]
@@ -46,6 +52,13 @@ QtObject {
     readonly property FileView memFile: FileView {
         path: "/proc/meminfo"
         onLoaded: root.sampleMem()
+    }
+
+    // Bloqueante (es sysfs) para que caiga en la misma muestra que meminfo.
+    readonly property FileView zramFile: FileView {
+        path: "/sys/block/zram0/mm_stat"
+        blockLoading: true
+        printErrors: false
     }
 
     readonly property Timer timer: Timer {
@@ -100,16 +113,28 @@ QtObject {
         // GPUReclaim: paginas libres que TTM guarda y devuelve bajo presion; MemAvailable no las suma.
         const gpuPool = root.field(t, "GPUReclaim:") || 0;
         const available = isNaN(av) ? total : Math.min(total, av + gpuPool);
-        root.mem = Math.max(0, Math.min(1, 1 - available / total));
-        root.memUsedGiB = (total - available) / 1048576;
+        const physical = total - available;
+
+        // mm_stat, en bytes: datos originales, comprimidos, RAM que ocupa el pool...
+        root.zramFile.reload();
+        const z = root.zramFile.text().trim().split(/\s+/);
+        const zramData = (+z[0] || 0) / 1024;
+        const zramPool = (+z[2] || 0) / 1024;
+        const used = physical - zramPool + zramData;
+
+        root.mem = Math.max(0, Math.min(1, used / total));
+        root.memUsedGiB = used / 1048576;
+        root.memPhysicalGiB = physical / 1048576;
         root.memTotalGiB = total / 1048576;
+        root.zramDataGiB = zramData / 1048576;
+        root.zramPoolGiB = zramPool / 1048576;
 
         const sum = keys => keys.reduce((a, k) => a + (root.field(t, "\n" + k + ":") || 0), 0);
-        const programs = sum(["AnonPages", "Shmem"]);
+        const programs = sum(["AnonPages", "Shmem"]) + zramData;
         // KernelStack no se suma: ya esta dentro de VmallocUsed.
         const kernel = sum(["SUnreclaim", "PageTables", "SecPageTables", "Percpu", "VmallocUsed"]);
         const gpu = sum(["GPUActive"]);
-        const rest = Math.max(0, total - available - programs - kernel - gpu);
+        const rest = Math.max(0, used - programs - kernel - gpu);
         root.memParts = [programs, kernel, gpu, rest].map(v => v / 1048576);
         root.memPartsHistory = root.push(root.memPartsHistory, root.memParts);
         root.memCacheGiB = Math.max(0, sum(["Cached", "Buffers", "SReclaimable", "GPUReclaim"]) - sum(["Shmem"])) / 1048576;
