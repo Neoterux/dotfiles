@@ -41,12 +41,13 @@ local session_bootstrap = {
 -- arranques.
 --
 --  * MALLOC_CONF: Quickshell usa jemalloc; 2 arenas bajan ~85 MB de RSS.
+--    Una arena, sin tcache y devolviendo paginas al instante bajan ~20 MB mas.
 --  * QSG_ATLAS_*: el atlas de texturas de Qt Quick arranca en 2048x2048
 --    RGBA = 16 MB por ventana. Los iconos de la barra son de 16-42 px y
 --    entran de sobra en 512x512 (1 MB). Si alguna vez se mete una imagen
 --    grande en la barra y se ve borrosa o se pierde, subir esto es lo
 --    primero a probar.
-local quickshell_env = "MALLOC_CONF=narenas:2 QSG_ATLAS_WIDTH=512 QSG_ATLAS_HEIGHT=512"
+local quickshell_env = "MALLOC_CONF=narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0,thp:never QSG_ATLAS_WIDTH=512 QSG_ATLAS_HEIGHT=512"
 
 local commands = {
     "env " .. quickshell_env .. " quickshell",

@@ -106,26 +106,13 @@ Pill {
             // exactamente donde tiene que verse.
             readonly property real glowMargin: 9 * root.uiScale
 
-            // Resplandor del workspace enfocado. Sin uniforms animados no
-            // repinta salvo cuando cambia el foco, y con `visible` en
-            // false ni siquiera llega al scene graph.
-            ShaderEffect {
+            // Imagen y no ShaderEffect: el shader costaba ~2.6 MB por monitor (shaders/bake-glow.py).
+            Image {
                 anchors.centerIn: parent
                 width: parent.width + wsDelegate.glowMargin * 2
-                height: parent.height + wsDelegate.glowMargin * 2
-                fragmentShader: Qt.resolvedUrl("../../shaders/glow.frag.qsb")
-                blending: true
-
-                property vector2d size: Qt.vector2d(width, height)
-                property vector2d boxHalf: Qt.vector2d(wsDelegate.width * 0.5, wsDelegate.height * 0.5)
-                property real radius: 8 * root.uiScale
-                // `spread` bien por debajo del margen para que la
-                // exponencial ya este casi apagada cuando la ventana del
-                // shader la corta -- ver el comentario en glow.frag.
-                property real spread: wsDelegate.glowMargin / 2.6
-                property real cutoff: wsDelegate.glowMargin
-                property real intensity: 0.55
-                property color glowColor: Colors.accent
+                height: width
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+                source: Qt.resolvedUrl("../../shaders/glow.png")
 
                 opacity: wsDelegate.modelData.focused ? 1 : 0
                 visible: opacity > 0.01
