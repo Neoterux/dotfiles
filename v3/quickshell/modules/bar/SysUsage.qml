@@ -27,13 +27,6 @@ QtObject {
     property var memParts: [0, 0, 0, 0]
     property real memCacheGiB: 0
     property var memPartsHistory: []
-    // Tope del grafico de RAM del drawer; el de la barra va de 0 a memTotalGiB.
-    readonly property real memCeilingGiB: {
-        const peak = Math.max(...root.memPartsHistory.map(p => p[0] + p[1] + p[2] + p[3]), 0) * 1.05;
-        const step = peak <= 8 ? 1 : 4;
-        const c = Math.max(2, Math.ceil(peak / step) * step);
-        return Math.min(c, root.memTotalGiB || c);
-    }
     property real swapUsedGiB: 0
     property real swapTotalGiB: 0
 

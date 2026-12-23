@@ -64,9 +64,8 @@ IPC. The shell is a live product, not a one-off script: prioritize —
      percentage count that data at its uncompressed size (as "Programas"),
      so they read higher than `free`/`htop` and can exceed MemTotal (the
      percentage is capped at 100). `memPhysicalGiB`, shown in the drawer,
-     is the number those tools report. The bar graph is always 0..MemTotal
-     so it matches the percentage; only the drawer graph is zoomed, and it
-     says its limit.
+     is the number those tools report. Both graphs (bar and drawer) go
+     from 0 to MemTotal so their height matches the percentage.
    - Things that live in a hidden window still cost: drawer contents are
      built on open and destroyed `Drawer.retainMs` (20s) after closing,
      and the launcher, the toast window and the wifi password panel are

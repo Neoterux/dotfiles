@@ -190,8 +190,8 @@ Pill {
                     history: SysUsage.memPartsHistory
                     historyLen: SysUsage.historyLen
                     tints: Colors.memoryParts
-                    ceiling: SysUsage.memCeilingGiB
-                    minBand: 2
+                    ceiling: SysUsage.memTotalGiB
+                    minBand: 1
                 }
                 detail: SysUsage.memUsedGiB.toFixed(1) + " / " + SysUsage.memTotalGiB.toFixed(1) + " GiB" + (SysUsage.swapTotalGiB > 0 ? "  ·  swap " + SysUsage.swapUsedGiB.toFixed(1) + " / " + SysUsage.swapTotalGiB.toFixed(1) + " GiB" : "")
             }
@@ -203,7 +203,7 @@ Pill {
             }
 
             Text {
-                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s · grafico de RAM hasta " + SysUsage.memCeilingGiB.toFixed(0) + " GiB"
+                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s"
                 color: Colors.fg
                 opacity: 0.4
                 font.family: Colors.fontFamily
