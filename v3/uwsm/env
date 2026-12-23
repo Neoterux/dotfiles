@@ -1,0 +1,17 @@
+export XCURSOR_SIZE=24
+
+# --- 2026-09-04: NVIDIA leftovers disabled (Claude, hwaccel audit) ---
+# This machine has a single AMD Radeon RX 9060 XT (Navi 44, amdgpu) and no
+# NVIDIA GPU. These three variables were left over from a previous card:
+#   __GLX_VENDOR_LIBRARY_NAME=nvidia -> forces libglvnd to load the NVIDIA GLX
+#       vendor library, which is not installed. Correct value here is "mesa".
+#   GBM_BACKEND=nvidia-drm           -> names a GBM backend that does not exist
+#       on this system; harmless only because it fails to load and falls back.
+#   __GL_VRR_ALLOWED=0               -> NVIDIA-only driver knob that DISABLES
+#       variable refresh rate. Does nothing on amdgpu, but is the opposite of
+#       what you'd want anyway.
+# Rollback: restore ~/.config/uwsm/env.bak-2026-09-04
+#
+# __GLX_VENDOR_LIBRARY_NAME=nvidia
+# GBM_BACKEND="nvidia-drm"
+# __GL_VRR_ALLOWED=0

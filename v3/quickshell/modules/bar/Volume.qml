@@ -24,6 +24,7 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    property bool sliderHeld: false
 
     bg: Colors.volume
     fg: Colors.textDark
@@ -78,7 +79,7 @@ Pill {
         // Mientras se arrastra el slider, el mouse puede salirse del
         // popup sin soltar (el MouseArea del slider se queda con el grab)
         // y el hover cerraria el drawer a mitad de la arrastrada.
-        hoverHold: volumeSlider.pressed
+        hoverHold: root.sliderHeld
         onOpenRequested: root.expanded = true
         onCloseRequested: root.expanded = false
         // ESC lo cierra sin mover el mouse. No se reabre solo: el puente
@@ -132,8 +133,9 @@ Pill {
                 }
 
                 Slider {
-                    id: volumeSlider
                     uiScale: root.uiScale
+                    onPressedChanged: root.sliderHeld = pressed
+                    Component.onDestruction: root.sliderHeld = false
                     value: root.sink && root.sink.audio ? root.sink.audio.volume / 1.5 : 0
                     onMoved: v => {
                         if (root.sink && root.sink.audio)

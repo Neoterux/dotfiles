@@ -62,7 +62,7 @@ cp machines/default.json machines/$(hostname).json
   "session": {                     // opcional, ver `session` abajo
     "lock_on_start": true,
     "after_unlock": [
-      { "command": "code ~/Documents/SPErp", "workspace": "2 silent" },
+      { "command": "code ~/Documents/SPErp", "workspace": "2 silent", "class": "com.microsoft.VSCode" },
       { "command": "./launch-workspace.sh", "cwd": "~/Documents/SPErp" }
     ]
   }
@@ -136,5 +136,11 @@ Arranque de sesión de la máquina; lo consume `hyprland-neo/session`.
   - `workspace`: workspace donde abrir su ventana, con la sintaxis de las
     reglas de `hl.exec_cmd` (`"2"`, `"2 silent"`, ...). Sigue al proceso aunque
     pase por `systemd-run`.
+  - `class`: class de la ventana (exacta, ver `hyprctl clients`). Hace falta
+    para apps cuyo launcher suelta la ventana en OTRO proceso y termina (el
+    `code` de VSCode corre `cli.js`, que lanza Electron desacoplado y sale): la
+    regla de `hl.exec_cmd` sigue al PID lanzado y ahi no la encuentra. Con
+    `class`, la primera ventana de esa class que abra en los 2 minutos
+    siguientes se mueve a `workspace` (sin seguir el foco si dice `silent`).
 
 Un `after_unlock` mal formado se ignora con advertencia; nunca tumba el perfil.

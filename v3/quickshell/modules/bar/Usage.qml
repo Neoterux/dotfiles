@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../theme"
 import "../drawer"
 
-// Graficos de CPU y RAM en la barra; en grande en el drawer.
+// CPU, RAM y red en la barra; en grande en el drawer.
 Pill {
     id: root
 
@@ -17,6 +17,9 @@ Pill {
     function pct(v) {
         return Math.round(v * 100) + "%";
     }
+
+    // En 1920 px el mini grafico de red choca con el reloj: quedan los numeros.
+    readonly property bool roomy: root.panelWindow && root.panelWindow.width / root.uiScale >= 2200
 
     // Ancho fijo para que la barra no salte al cambiar de digitos.
     TextMetrics {
@@ -32,6 +35,12 @@ Pill {
         property string icon
         property color tint
         property var history: []
+        property Component graph: Sparkline {
+            history: seg.history
+            historyLen: SysUsage.historyLen
+            color: seg.tint
+            lineWidth: Math.max(1, 1.2 * root.uiScale)
+        }
         property real value: 0
         spacing: 4 * root.uiScale
 
@@ -48,13 +57,10 @@ Pill {
             radius: 3 * root.uiScale
             color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.08)
 
-            Sparkline {
+            Loader {
                 anchors.fill: parent
                 anchors.margins: 1
-                history: seg.history
-                historyLen: SysUsage.historyLen
-                color: seg.tint
-                lineWidth: Math.max(1, 1.2 * root.uiScale)
+                sourceComponent: seg.graph
             }
         }
 
@@ -73,9 +79,17 @@ Pill {
         property string title
         property color tint
         property var history: []
+        property Component graph: Sparkline {
+            history: card.history
+            historyLen: SysUsage.historyLen
+            color: card.tint
+            lineWidth: 1.6 * root.uiScale
+            fillAlpha: 0.16
+        }
         property real value: 0
+        property string valueText: root.pct(card.value)
         property string detail
-        spacing: 4 * root.uiScale
+        spacing: 6 * root.uiScale
 
         RowLayout {
             spacing: 8 * root.uiScale
@@ -89,7 +103,7 @@ Pill {
             }
 
             Text {
-                text: root.pct(card.value)
+                text: card.valueText
                 color: Colors.fg
                 font.family: Colors.fontFamily
                 font.pixelSize: 12 * root.uiScale
@@ -108,19 +122,16 @@ Pill {
         }
 
         Rectangle {
+            Layout.fillWidth: true
             implicitWidth: 300 * root.uiScale
             implicitHeight: 56 * root.uiScale
             radius: 8 * root.uiScale
             color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.06)
 
-            Sparkline {
+            Loader {
                 anchors.fill: parent
                 anchors.margins: 4 * root.uiScale
-                history: card.history
-                historyLen: SysUsage.historyLen
-                color: card.tint
-                lineWidth: 1.6 * root.uiScale
-                fillAlpha: 0.16
+                sourceComponent: card.graph
             }
         }
     }
@@ -141,8 +152,50 @@ Pill {
         // nf-md-memory
         icon: "\u{f035b}"
         tint: Colors.memory
-        history: SysUsage.memHistory
         value: SysUsage.mem
+        graph: StackedGraph {
+            history: SysUsage.memPartsHistory
+            historyLen: SysUsage.historyLen
+            tints: Colors.memoryParts
+            ceiling: SysUsage.memTotalGiB
+        }
+    }
+
+    Item {
+        visible: NetRoute.online
+        implicitWidth: 4 * root.uiScale
+    }
+
+    Rectangle {
+        visible: NetRoute.online && root.roomy
+        implicitWidth: 46 * root.uiScale
+        implicitHeight: 14 * root.uiScale
+        radius: 3 * root.uiScale
+        color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.08)
+
+        NetGraph {
+            anchors.fill: parent
+            anchors.margins: 1
+            lineWidth: Math.max(1, 1.2 * root.uiScale)
+        }
+    }
+
+    ColumnLayout {
+        visible: NetRoute.online
+        spacing: 0
+
+        NetRate {
+            uiScale: root.uiScale
+            arrow: "\u2193"
+            rate: NetUsage.down
+            color: Colors.netDown
+        }
+        NetRate {
+            uiScale: root.uiScale
+            arrow: "\u2191"
+            rate: NetUsage.up
+            color: Colors.netUp
+        }
     }
 
     onLeftClicked: root.expanded = !root.expanded
@@ -159,9 +212,10 @@ Pill {
         onEscapePressed: root.expanded = false
 
         ColumnLayout {
-            spacing: 10 * root.uiScale
+            spacing: 12 * root.uiScale
 
             Card {
+                Layout.fillWidth: true
                 title: "CPU"
                 tint: Colors.cpu
                 history: SysUsage.cpuHistory
@@ -169,15 +223,47 @@ Pill {
             }
 
             Card {
+                Layout.fillWidth: true
                 title: "RAM"
                 tint: Colors.memory
-                history: SysUsage.memHistory
                 value: SysUsage.mem
+                graph: StackedGraph {
+                    history: SysUsage.memPartsHistory
+                    historyLen: SysUsage.historyLen
+                    tints: Colors.memoryParts
+                    ceiling: SysUsage.memTotalGiB
+                    minBand: 1
+                }
                 detail: SysUsage.memUsedGiB.toFixed(1) + " / " + SysUsage.memTotalGiB.toFixed(1) + " GiB" + (SysUsage.swapTotalGiB > 0 ? "  ·  swap " + SysUsage.swapUsedGiB.toFixed(1) + " / " + SysUsage.swapTotalGiB.toFixed(1) + " GiB" : "")
             }
 
+            MemoryBreakdown {
+                Layout.fillWidth: true
+                Layout.topMargin: -4 * root.uiScale
+                uiScale: root.uiScale
+            }
+
+            Card {
+                visible: NetRoute.online
+                Layout.fillWidth: true
+                title: "RED"
+                tint: Colors.netDown
+                valueText: NetUsage.linkMbps > 0 ? (NetUsage.linkUse * 100).toFixed(1) + "% del enlace" : ""
+                graph: NetGraph {
+                    lineWidth: 1.6 * root.uiScale
+                }
+                detail: NetUsage.iface + (NetUsage.linkMbps > 0 ? " \u00b7 " + (NetUsage.linkMbps >= 1000 ? NetUsage.linkMbps / 1000 + " Gbps" : NetUsage.linkMbps + " Mbps") : "")
+            }
+
+            NetBreakdown {
+                visible: NetRoute.online
+                Layout.fillWidth: true
+                Layout.topMargin: -4 * root.uiScale
+                uiScale: root.uiScale
+            }
+
             Text {
-                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s"
+                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s" + (NetRoute.online ? " \u00b7 grafico de red hasta " + NetUsage.fmt(NetUsage.ceiling, "B/s") : "")
                 color: Colors.fg
                 opacity: 0.4
                 font.family: Colors.fontFamily

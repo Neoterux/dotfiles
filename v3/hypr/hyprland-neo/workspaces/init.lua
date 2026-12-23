@@ -126,13 +126,22 @@ function M.setup()
     -- tema tiene alpha y el blur de decoration esta prendido.
     hl.window_rule({
         name = "polkit-modal",
-        match = { class = "^(hyprpolkitagent)$" },
+        match = { class = "^(hyprpolkitagent|gcr-prompter)$" },
         float = true,
         center = true,
         pin = true,
         dim_around = true,
         no_screen_share = true,
         animation = "popin 85%",
+    })
+
+    -- Emulador de Android (XWayland): la pantalla del telefono y su barra de
+    -- botones son dos ventanas con class "Emulator". Sin `center` ni `size`:
+    -- moveria la barra lejos del telefono.
+    hl.window_rule({
+        name = "float-android-emulator",
+        match = { class = "^(Emulator)$" },
+        float = true,
     })
 
     hl.window_rule({
@@ -159,6 +168,22 @@ function M.setup()
         float = true,
         center = true,
         size = "monitor_w*0.6 monitor_h*0.7",
+    })
+
+    -- WPS flota: se abre para ver o editar algo puntual, no para vivir en el
+    -- tiling. El tamaño va solo en la ventana principal (al mapearse su titulo
+    -- es "WPS Office"); los dialogos y el splash comparten class y ya traen el
+    -- suyo.
+    hl.window_rule({
+        name = "wps-float",
+        match = { class = "^(wpsoffice|wps|et|wpp|wpspdf)$" },
+        float = true,
+    })
+    hl.window_rule({
+        name = "wps-main-size",
+        match = { class = "^(wpsoffice|wps|et|wpp|wpspdf)$", title = "^(.* - )?WPS Office$" },
+        center = true,
+        size = "monitor_w*0.85 monitor_h*0.85",
     })
 
     -- Satty (el anotador de capturas que abre el bind de screenshot con

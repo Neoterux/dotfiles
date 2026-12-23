@@ -7,7 +7,13 @@ local mainMod = "SUPER" -- Windows Key como principal
 -- Cada app en su propio scope de systemd (ver hypr/scripts/app-scope);
 -- rofi hace lo mismo con su run-command.
 local appScope = os.getenv("HOME") .. "/.config/hypr/scripts/app-scope "
-local filemanager = appScope .. "dolphin"
+-- hyprfiles se instala por usuario (install.sh de su repo); donde no este, Dolphin.
+local hyprfiles = os.getenv("HOME") .. "/.local/bin/hyprfiles"
+local hasHyprfiles = io.open(hyprfiles, "r")
+if hasHyprfiles then
+    hasHyprfiles:close()
+end
+local filemanager = appScope .. (hasHyprfiles and hyprfiles or "dolphin")
 local terminal = appScope .. "kitty"
 local menu = "rofi -show drun"
 

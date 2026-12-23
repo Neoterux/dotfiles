@@ -42,24 +42,13 @@ Pill {
 
     // El scratchpad abierto en este monitor NO es su `activeWorkspace`: va
     // en un slot aparte (`specialWorkspace` del IPC crudo). Abrirlo o
-    // cerrarlo solo emite `activespecial`, asi que se re-listan los
-    // monitores ahi (mismo truco que WorkspaceLayout.qml).
+    // cerrarlo solo emite `activespecial`; el unico listener de ese evento
+    // vive en WorkspaceLayout.qml y re-lista los monitores de todas las barras.
     readonly property string shownSpecial: {
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
         const sp = ipc ? ipc.specialWorkspace : null;
         return sp && sp.name ? String(sp.name) : "";
     }
-
-    Connections {
-        target: Hyprland
-
-        function onRawEvent(event) {
-            if (event.name === "activespecial" || event.name === "activespecialv2")
-                Hyprland.refreshMonitors();
-        }
-    }
-
-    readonly property var regular: Hyprland.workspaces.values.filter(w => w.name.indexOf("special:") !== 0);
 
     // Con la config en Lua, `hyprctl dispatch` evalua su argumento como Lua
     // (ver la nota en hypr/hyprland-neo/workspaces/init.lua): el string
@@ -124,12 +113,15 @@ Pill {
         }
     }
 
+    // El ObjectModel directo y no un `.filter()`: un array nuevo resetea el
+    // Repeater y recrea todos los delegates con cada workspace que nace o muere.
     Repeater {
-        model: root.regular
+        model: Hyprland.workspaces
 
         delegate: Item {
             id: wsDelegate
             required property var modelData
+            visible: wsDelegate.modelData.name.indexOf("special:") !== 0
 
             readonly property bool hasContent: wsDelegate.modelData.toplevels.values.length > 0
             // Preferir la ventana marcada "activated" dentro del
@@ -155,6 +147,10 @@ Pill {
             readonly property string resolvedIconName: {
                 if (!wsDelegate.appId)
                     return "";
+                // byId()/heuristicLookup() no avisan cuando termina el escaneo
+                // de los .desktop, y la barra arranca antes: leer la lista
+                // hace que el binding se recalcule al llenarse.
+                DesktopEntries.applications.values;
                 const entry = DesktopEntries.byId(wsDelegate.appId) || DesktopEntries.heuristicLookup(wsDelegate.appId);
                 const name = entry ? entry.icon : wsDelegate.appId;
                 return Quickshell.hasThemeIcon(name) ? name : "";
@@ -171,26 +167,13 @@ Pill {
             // exactamente donde tiene que verse.
             readonly property real glowMargin: 9 * root.uiScale
 
-            // Resplandor del workspace enfocado. Sin uniforms animados no
-            // repinta salvo cuando cambia el foco, y con `visible` en
-            // false ni siquiera llega al scene graph.
-            ShaderEffect {
+            // Imagen y no ShaderEffect: el shader costaba ~2.6 MB por monitor (shaders/bake-glow.py).
+            Image {
                 anchors.centerIn: parent
                 width: parent.width + wsDelegate.glowMargin * 2
-                height: parent.height + wsDelegate.glowMargin * 2
-                fragmentShader: Qt.resolvedUrl("../../shaders/glow.frag.qsb")
-                blending: true
-
-                property vector2d size: Qt.vector2d(width, height)
-                property vector2d boxHalf: Qt.vector2d(wsDelegate.width * 0.5, wsDelegate.height * 0.5)
-                property real radius: 8 * root.uiScale
-                // `spread` bien por debajo del margen para que la
-                // exponencial ya este casi apagada cuando la ventana del
-                // shader la corta -- ver el comentario en glow.frag.
-                property real spread: wsDelegate.glowMargin / 2.6
-                property real cutoff: wsDelegate.glowMargin
-                property real intensity: 0.55
-                property color glowColor: Colors.accent
+                height: width
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+                source: Qt.resolvedUrl("../../shaders/glow.png")
 
                 opacity: wsDelegate.modelData.focused ? 1 : 0
                 visible: opacity > 0.01

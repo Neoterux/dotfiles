@@ -48,3 +48,13 @@ require('hyprland-neo/workspaces').setup()
 -- ###########################################
 -- Despues de workspaces: pisa "no-initial-focus-xwayland" para los menus.
 require('hyprland-neo/zoom').setup()
+
+-- ########################
+-- ## PC de IA (ArchAI)  ##
+-- ########################
+require('hyprland-neo/archai').setup()
+
+-- ##########################
+-- ## PC de IA (AIMachine) ##
+-- ##########################
+require('hyprland-neo/aimachine').setup()

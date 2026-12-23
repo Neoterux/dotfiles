@@ -1,3 +1,7 @@
+//@ pragma Env QT_QPA_PLATFORMTHEME=
+//@ pragma IconTheme Adwaita
+// Sin el platformtheme gtk3, que carga GTK entero en el proceso (~40 MB).
+// El tema de iconos se fija a mano porque sin gtk3 Qt cae a hicolor.
 import QtQuick
 import Quickshell
 import "modules/bar" as Bar
@@ -75,8 +79,13 @@ ShellRoot {
     // Toasts de notificaciones nuevas -- una sola ventana, en el primer
     // monitor detectado (no una por monitor: son efimeros, duplicarlos no
     // suma nada y complica rutear cual "es el que importa" por foco).
-    Notif.NotificationPopupWindow {
-        panelScreen: Quickshell.screens[0]
-        uiScale: scaleFor(Quickshell.screens[0] ? Quickshell.screens[0].name : "default")
+    // Sin toasts no hay ventana (ni su superficie de 1px ni su render thread).
+    LazyLoader {
+        active: Notif.NotificationState.popupIds.length > 0
+
+        Notif.NotificationPopupWindow {
+            panelScreen: Quickshell.screens[0]
+            uiScale: scaleFor(Quickshell.screens[0] ? Quickshell.screens[0].name : "default")
+        }
     }
 }
