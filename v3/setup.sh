@@ -137,6 +137,16 @@ for pair in "${LINKS[@]}"; do
     fi
 done
 
+# El tema de iconos va en ~/.local/share, no en ~/.config.
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/Brasa"
+if [[ "$(readlink -f "$ICONS")" == "$REPO/icons/Brasa" ]]; then
+    ok "iconos Brasa ya apuntan al repo"
+elif [[ -e "$ICONS" && ! -L "$ICONS" ]]; then
+    warn "$ICONS existe y NO es del repo, no se toca"
+else
+    run "mkdir -p -- '$(dirname "$ICONS")' && ln -sfn -- '$REPO/icons/Brasa' '$ICONS'" && ok "iconos Brasa enlazados"
+fi
+
 # --- 3. shaders ------------------------------------------------------------
 # Los .qsb van commiteados (la config se carga en runtime, no hay build), asi
 # que aca solo se re-hornean si falta alguno o si el .frag es mas nuevo.

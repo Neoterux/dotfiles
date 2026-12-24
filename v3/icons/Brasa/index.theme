@@ -1,0 +1,33 @@
+[Icon Theme]
+Name=Brasa
+Comment=Cartridges, boxes of them and a trash that burns
+Inherits=Adwaita
+Directories=scalable/mimetypes,scalable/places,scalable/devices,scalable/status
+
+[scalable/mimetypes]
+Context=MimeTypes
+Size=32
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/places]
+Context=Places
+Size=32
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/devices]
+Context=Devices
+Size=32
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/status]
+Context=Status
+Size=32
+MinSize=8
+MaxSize=512
+Type=Scalable
