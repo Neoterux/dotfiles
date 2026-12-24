@@ -20,6 +20,13 @@ local WORKSPACE = "name:archai"
 local LAUNCHER = os.getenv("HOME") .. "/archiso-autotune/host/archai-desktop.sh"
 
 function M.setup()
+    -- Sin el lanzador (otra maquina) no hay escritorio que mostrar.
+    local launcher = io.open(LAUNCHER, "r")
+    if not launcher then
+        return
+    end
+    launcher:close()
+
     hl.workspace_rule({
         workspace = WORKSPACE,
         persistent = true,
