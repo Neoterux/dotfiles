@@ -28,12 +28,13 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
+    hPadding: 9 * uiScale
     // Pedido que llego mientras el `hyprctl eval` anterior seguia vivo.
     // Quickshell ignora un cambio de `command` con el Process corriendo,
     // asi que sin esta cola una rueda rapida perderia el ultimo pedido.
     property string queued: ""
 
-    bg: Colors.workspaceActiveBgTranslucent
     fg: Colors.fg
     interactive: true
 
@@ -87,40 +88,44 @@ Pill {
     readonly property var layouts: [
         {
             name: "dwindle",
-            icon: "\u{f0e8}", // nf-fa-sitemap
-            hint: "arbol binario"
+            icon: "\u{f148e}",
+            hint: "Árbol binario"
         },
         {
             name: "master",
-            icon: "\u{f0db}", // nf-fa-columns
-            hint: "principal + pila"
+            icon: "\u{f0bcc}",
+            hint: "Principal + pila"
         },
         {
             name: "scrolling",
-            icon: "\u{f07e}", // nf-fa-arrows_h
-            hint: "columnas scrollables"
+            icon: "\u{f1486}",
+            hint: "Columnas scrollables"
         },
         {
             name: "monocle",
-            icon: "\u{f2d0}", // nf-fa-window_maximize
-            hint: "una ventana a la vez"
+            icon: "\u{f0763}",
+            hint: "Una ventana a la vez"
         },
         {
             // Layout propio en Lua (hypr/hyprland-neo/stacked-dwindle):
             // paginas que se scrollean, cada una tileada en espiral tipo
             // dwindle. Sus paginas se ven en PageIndicator.qml.
             name: "lua:stacked-dwindle",
-            icon: "\u{f24d}", // nf-fa-clone
-            hint: "paginas: scroll + dwindle"
+            icon: "\u{f09fe}",
+            hint: "Páginas: scroll + dwindle"
         }
     ]
+
+    function layoutLabel(name: string): string {
+        return name.replace(/^lua:/, "").replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+    }
 
     function iconFor(name: string): string {
         for (const l of root.layouts) {
             if (l.name === name)
                 return l.icon;
         }
-        return "\u{f0c9}"; // nf-fa-bars -- layout de plugin ("lua:<nombre>")
+        return "\u{f11d9}";
     }
 
     function applyLayout(name: string) {
@@ -167,14 +172,23 @@ Pill {
         }
     }
 
-    Text {
-        // Con el scratchpad abierto el pill pasa a hablar de OTRO workspace
-        // que el que se ve en el pill de Workspaces -- sin una marca, el
-        // cambio de significado es invisible. Mismo glifo que usa
-        // Workspaces.qml para el scratchpad.
-        text: (root.onSpecial ? "\u{f0d0} " : "") + root.iconFor(root.currentLayout) + "  " + (root.currentLayout || "?")
-        color: root.fg
-        font.family: Colors.fontFamily
+    // Con el scratchpad abierto habla de OTRO workspace: se marca con su icono.
+    UiIcon {
+        visible: root.onSpecial
+        text: "\u{f0068}"
+        color: Colors.accent
+        font.pixelSize: root.iconPixelSize
+    }
+
+    UiIcon {
+        text: root.iconFor(root.currentLayout)
+        color: Colors.fgMuted
+        font.pixelSize: root.iconPixelSize
+    }
+
+    UiText {
+        text: root.layoutLabel(root.currentLayout) || "?"
+        color: Colors.fgMuted
         font.pixelSize: root.fontPixelSize
     }
 
@@ -201,16 +215,14 @@ Pill {
         ColumnLayout {
             // `width` explicito y no `Layout.preferredWidth`: el padre
             // directo en Drawer.qml es un Item plano, no un Layout.
-            width: 200 * root.uiScale
+            width: 220 * root.uiScale
             spacing: 8 * root.uiScale
 
-            Text {
-                text: root.wsName ? "layout \u{b7} " + root.wsLabel : "sin workspace activo"
-                color: Colors.fg
+            UiText {
+                text: root.wsName ? "Layout \u{b7} " + root.wsLabel : "sin workspace activo"
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
@@ -230,10 +242,10 @@ Pill {
                         Layout.fillWidth: true
                         implicitHeight: optionRow.implicitHeight + 10 * root.uiScale
 
-                        Rectangle {
+                        Squircle {
                             anchors.fill: parent
-                            radius: 6 * root.uiScale
-                            color: option.isCurrent ? Qt.darker(Colors.bg, 0.6) : (optionArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : "transparent")
+                            radius: 15 * root.uiScale
+                            color: option.isCurrent ? Colors.surface : (optionArea.containsMouse ? Colors.surfaceHover : "transparent")
 
                             Behavior on color {
                                 ColorAnimation { duration: 100 }
@@ -248,30 +260,26 @@ Pill {
                             anchors.margins: 8 * root.uiScale
                             spacing: 8 * root.uiScale
 
-                            Text {
+                            UiIcon {
                                 text: option.modelData.icon
                                 color: option.isCurrent ? Colors.accent : Colors.fg
-                                font.family: Colors.fontFamily
-                                font.pixelSize: 14 * root.uiScale
+                                font.pixelSize: 19 * root.uiScale
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
 
-                                Text {
-                                    text: option.modelData.name
+                                UiText {
+                                    text: root.layoutLabel(option.modelData.name)
                                     color: option.isCurrent ? Colors.accent : Colors.fg
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 12 * root.uiScale
-                                    font.bold: option.isCurrent
+                                    font.weight: option.isCurrent ? Font.DemiBold : Font.Normal
                                 }
 
-                                Text {
+                                UiText {
                                     text: option.modelData.hint
-                                    color: Colors.fg
                                     opacity: 0.5
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 10 * root.uiScale
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -293,11 +301,9 @@ Pill {
                 }
             }
 
-            Text {
-                text: "rueda o click derecho: ciclar"
-                color: Colors.fg
+            UiText {
+                text: "Rueda o click derecho: siguiente"
                 opacity: 0.4
-                font.family: Colors.fontFamily
                 font.pixelSize: 10 * root.uiScale
             }
         }

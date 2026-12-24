@@ -1,69 +1,80 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import "../../theme"
 
-// Ventana propia para el launcher (PanelWindow, no PopupWindow): el
-// buscador necesita foco de teclado real, y un PopupWindow (xdg-popup)
-// con `grabFocus: true` no renderiza nada -- falla en silencio. Un
-// PanelWindow con `focusable` es el mecanismo pensado para esto
-// (lockscreens, launchers) y anda bien.
+// Ventana del launcher: al centro, en el tercio de arriba. Es un PanelWindow
+// porque el buscador necesita teclado y un PopupWindow con `grabFocus` no se dibuja.
 PanelWindow {
     id: root
 
     property bool shown: false
     property real uiScale: 1.0
     required property var panelScreen
+    // La barra: clickearla no cuenta como afuera (el boton ya cierra solo).
+    required property var barWindow
+    property alias content: launcherContent
 
     screen: panelScreen
-    // Igual que Drawer.qml: `visible` real se sostiene un rato mas mientras
-    // corre la animacion de cierre, para que no desaparezca de un tiron.
     visible: shown || closeAnim.running
     focusable: shown
 
-    anchors {
-        top: true
-        left: true
-    }
-    margins {
-        top: Math.round(8 * uiScale)
-        left: Math.round(10 * uiScale)
-    }
+    // Sin `left`/`right` el compositor lo centra.
+    anchors.top: true
+    margins.top: Math.round(panelScreen.height * 0.16)
 
-    implicitWidth: 480 * uiScale
-    implicitHeight: card.implicitHeight
+    // Lugar para el rebote, y alto fijo: Hyprland anima cada cambio de tamaño.
+    readonly property real side: 16 * uiScale
+    implicitWidth: 620 * uiScale + side * 2
+    implicitHeight: launcherContent.fullHeight + side * 2
     color: "transparent"
     exclusiveZone: 0
+    mask: Region { item: card }
 
     signal dismissed
 
-    Rectangle {
+    HyprlandFocusGrab {
+        active: root.shown
+        windows: [root, root.barWindow]
+        onCleared: root.dismissed()
+    }
+
+    Squircle {
         id: card
-        width: parent.width
-        implicitHeight: launcherContent.implicitHeight + 40 * root.uiScale
-        radius: 18 * root.uiScale
-        color: Colors.bgTranslucent
-        transformOrigin: Item.Top
+        x: root.side
+        y: root.side
+        width: parent.width - root.side * 2
+        height: launcherContent.implicitHeight
+        radius: 34 * root.uiScale
+        color: Colors.glass
+        strokeWidth: 0.5
+        strokeColor: Colors.outline
         opacity: 0
-        scale: 0.94
+        scale: 0.9
+        clip: heightAnim.running
+
+        Behavior on height {
+            enabled: root.shown && !openAnim.running
+            Spring { id: heightAnim; easing.bezierCurve: Motion.smooth; duration: 320 }
+        }
 
         AppLauncher {
             id: launcherContent
             uiScale: root.uiScale
-            anchors.fill: parent
-            anchors.margins: 20 * root.uiScale
+            width: parent.width
             onCloseRequested: root.dismissed()
         }
 
         ParallelAnimation {
             id: openAnim
-            NumberAnimation { target: card; property: "opacity"; to: 0.95; duration: 170; easing.type: Easing.OutCubic }
-            NumberAnimation { target: card; property: "scale"; to: 1; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            NumberAnimation { target: card; property: "opacity"; to: 1; duration: 130; easing.type: Easing.OutCubic }
+            Spring { target: card; property: "scale"; to: 1; duration: 460 }
         }
 
         ParallelAnimation {
             id: closeAnim
-            NumberAnimation { target: card; property: "opacity"; to: 0; duration: 120; easing.type: Easing.InCubic }
-            NumberAnimation { target: card; property: "scale"; to: 0.94; duration: 130; easing.type: Easing.InCubic }
+            NumberAnimation { target: card; property: "opacity"; to: 0; duration: 130; easing.type: Easing.InQuad }
+            NumberAnimation { target: card; property: "scale"; to: 0.94; duration: 140; easing.type: Easing.InCubic }
         }
     }
 

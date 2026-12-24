@@ -4,23 +4,35 @@ import Quickshell
 import Quickshell.Widgets
 import "../../theme"
 
-// Contenido del lanzador nativo: caja de busqueda + grilla de apps
-// (Quickshell.DesktopEntries, sin pasar por rofi). Enter lanza el primer
-// resultado, Escape cierra.
+// Buscador de apps estilo Spotlight: caja grande y lista corta. Flechas para
+// moverse, Enter abre, Escape cierra.
 ColumnLayout {
     id: root
-    spacing: 12 * uiScale
+    spacing: 0
 
     property real uiScale: 1.0
+    readonly property real rowHeight: 48 * uiScale
+    readonly property int maxRows: 7
+    // Alto maximo, para que la ventana no cambie de tamaño al filtrar.
+    readonly property real fullHeight: search.implicitHeight + 1 + maxRows * rowHeight + 16 * uiScale
 
     signal closeRequested
 
-    readonly property var allApps: DesktopEntries.applications.values.filter(e => !e.noDisplay)
+    readonly property var allApps: DesktopEntries.applications.values.filter(e => !e.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var filtered: {
         const q = searchField.text.trim().toLowerCase();
         if (!q)
-            return allApps.slice(0, 30);
-        return allApps.filter(e => (e.name && e.name.toLowerCase().includes(q)) || (e.genericName && e.genericName.toLowerCase().includes(q))).slice(0, 30);
+            return allApps;
+        // Primero los que empiezan asi, despues los que lo contienen.
+        const rank = e => {
+            const name = (e.name || "").toLowerCase();
+            if (name.startsWith(q))
+                return 0;
+            if (name.split(/[\s-]+/).some(w => w.startsWith(q)))
+                return 1;
+            return name.includes(q) ? 2 : (e.genericName || "").toLowerCase().includes(q) ? 3 : 4;
+        };
+        return allApps.map(e => [rank(e), e]).filter(p => p[0] < 4).sort((a, b) => a[0] - b[0]).map(p => p[1]);
     }
 
     // Cada app en su propio scope de systemd (ver hypr/scripts/app-scope);
@@ -28,6 +40,8 @@ ColumnLayout {
     readonly property string appScope: Quickshell.env("HOME") + "/.config/hypr/scripts/app-scope"
 
     function launch(entry) {
+        if (!entry)
+            return;
         if (entry.runInTerminal || entry.command.length === 0)
             entry.execute();
         else
@@ -35,151 +49,153 @@ ColumnLayout {
                 command: [appScope].concat(entry.command),
                 workingDirectory: entry.workingDirectory
             });
-        searchField.text = "";
         root.closeRequested();
-    }
-
-    function launchFirst() {
-        if (filtered.length > 0)
-            launch(filtered[0]);
     }
 
     function focusSearch() {
         searchField.forceActiveFocus();
     }
 
+    // hasThemeIcon antes de armar el source: image://icon/ nunca falla, devuelve
+    // el cuadriculado. Y hasThemeIcon("") da true.
+    function iconFor(name) {
+        for (const n of [name, "application-x-executable"]) {
+            if (n && Quickshell.hasThemeIcon(n))
+                return Quickshell.iconPath(n);
+        }
+        return "";
+    }
+
+    Item {
+        id: search
+        Layout.fillWidth: true
+        implicitHeight: 64 * root.uiScale
+
+        UiIcon {
+            id: lens
+            anchors.verticalCenter: parent.verticalCenter
+            x: 22 * root.uiScale
+            text: "\u{f0349}"
+            color: Colors.accent
+            font.pixelSize: 26 * root.uiScale
+        }
+
+        TextInput {
+            id: searchField
+            anchors.left: lens.right
+            anchors.leftMargin: 14 * root.uiScale
+            anchors.right: parent.right
+            anchors.rightMargin: 22 * root.uiScale
+            anchors.verticalCenter: parent.verticalCenter
+            color: Colors.fg
+            selectionColor: Colors.accent
+            selectedTextColor: Colors.textDark
+            font.family: Colors.fontFamily
+            font.pixelSize: 22 * root.uiScale
+            clip: true
+            onTextChanged: list.currentIndex = 0
+
+            Keys.onReturnPressed: root.launch(root.filtered[list.currentIndex])
+            Keys.onEnterPressed: root.launch(root.filtered[list.currentIndex])
+            Keys.onEscapePressed: root.closeRequested()
+            Keys.onDownPressed: list.incrementCurrentIndex()
+            Keys.onUpPressed: list.decrementCurrentIndex()
+            Keys.onTabPressed: list.incrementCurrentIndex()
+            Keys.onBacktabPressed: list.decrementCurrentIndex()
+
+            UiText {
+                visible: searchField.text.length === 0
+                text: "Buscar"
+                opacity: 0.55
+                font.pixelSize: searchField.font.pixelSize
+            }
+        }
+    }
+
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 40 * root.uiScale
-        radius: 10 * root.uiScale
-        color: Qt.darker(Colors.bg, 0.55)
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 10 * root.uiScale
-            spacing: 10 * root.uiScale
-
-            Text {
-                text: "" // nf-fa-search
-                color: Colors.fg
-                opacity: 0.6
-                font.family: Colors.fontFamily
-                font.pixelSize: 14 * root.uiScale
-            }
-
-            TextInput {
-                id: searchField
-                Layout.fillWidth: true
-                color: Colors.fg
-                font.family: Colors.fontFamily
-                font.pixelSize: 14 * root.uiScale
-                clip: true
-
-                Keys.onReturnPressed: root.launchFirst()
-                Keys.onEscapePressed: root.closeRequested()
-
-                Text {
-                    visible: searchField.text.length === 0
-                    text: "buscar aplicaciones..."
-                    color: Colors.fg
-                    opacity: 0.4
-                    font.family: Colors.fontFamily
-                    font.pixelSize: 14 * root.uiScale
-                }
-            }
-        }
+        implicitHeight: 1
+        color: Colors.outline
     }
 
-    GridLayout {
-        Layout.preferredWidth: 5 * 84 * root.uiScale
-        columns: 5
-        rowSpacing: 12 * root.uiScale
-        columnSpacing: 6 * root.uiScale
+    ListView {
+        id: list
+        Layout.fillWidth: true
+        Layout.margins: 8 * root.uiScale
+        implicitHeight: Math.max(1, Math.min(root.maxRows, count)) * root.rowHeight
+        model: root.filtered
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        // Solo arma las filas que se ven.
+        reuseItems: true
+        highlightMoveDuration: 160
+        highlightResizeDuration: 0
+        highlight: Squircle {
+            radius: 20 * root.uiScale
+            color: Colors.accent
+            visible: list.count > 0
+        }
 
-        Repeater {
-            model: root.filtered
+        delegate: Item {
+            id: row
+            required property var modelData
+            required property int index
+            readonly property bool current: ListView.isCurrentItem
 
-            delegate: Item {
-                id: appDelegate
-                required property var modelData
+            width: list.width
+            height: root.rowHeight
 
-                // Mismo criterio que Workspaces/WorkspacesTab/TrayIcons:
-                // validar el nombre ANTES de armar el source, porque
-                // `image://icon/` nunca falla -- devuelve el cuadriculado
-                // "imagen rota" con status Ready.
-                //
-                // Con dos vueltas de tuerca que el resto del repo no
-                // tenia que dar:
-                //
-                //  1. `hasThemeIcon("")` devuelve TRUE (verificado). O
-                //     sea que la guarda de siempre deja pasar el nombre
-                //     vacio, y salia un `image://icon/?fallback=...` que
-                //     Qt loguea como "Could not load icon". Por eso el
-                //     `!!name` explicito antes del chequeo.
-                //  2. El fallback tambien hay que validarlo: en este
-                //     equipo `application-x-executable` tampoco resolvia
-                //     (ver la nota de QT_QPA_PLATFORMTHEME en
-                //     hyprland-neo/env/init.lua). Pedirlo a ciegas era
-                //     cambiar un warning por otro.
-                readonly property string resolvedIcon: {
-                    const name = appDelegate.modelData.icon;
-                    if (name && Quickshell.hasThemeIcon(name))
-                        return Quickshell.iconPath(name);
-                    if (Quickshell.hasThemeIcon("application-x-executable"))
-                        return Quickshell.iconPath("application-x-executable");
-                    return "";
-                }
+            IconImage {
+                id: icon
+                x: 12 * root.uiScale
+                anchors.verticalCenter: parent.verticalCenter
+                implicitSize: 30 * root.uiScale
+                source: root.iconFor(row.modelData.icon)
+                visible: source !== ""
+            }
 
-                Layout.preferredWidth: 80 * root.uiScale
-                implicitHeight: col.implicitHeight
+            UiText {
+                id: name
+                x: 54 * root.uiScale
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, row.width - x - 12 * root.uiScale)
+                text: row.modelData.name
+                color: row.current ? Colors.textDark : Colors.fg
+                font.pixelSize: 14.5 * root.uiScale
+                font.weight: row.current ? Font.DemiBold : Font.Normal
+                elide: Text.ElideRight
+            }
 
-                ColumnLayout {
-                    id: col
-                    anchors.fill: parent
-                    spacing: 6 * root.uiScale
+            UiText {
+                anchors.left: name.right
+                anchors.leftMargin: 10 * root.uiScale
+                anchors.right: parent.right
+                anchors.rightMargin: 14 * root.uiScale
+                anchors.baseline: name.baseline
+                horizontalAlignment: Text.AlignRight
+                text: row.modelData.genericName || ""
+                color: row.current ? Colors.textDark : Colors.fg
+                opacity: row.current ? 0.75 : 0.6
+                font.pixelSize: 11.5 * root.uiScale
+                elide: Text.ElideRight
+            }
 
-                    IconImage {
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitSize: 42 * root.uiScale
-                        source: appDelegate.resolvedIcon
-                        visible: source !== ""
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignHCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: appDelegate.modelData.name
-                        color: Colors.fg
-                        font.family: Colors.fontFamily
-                        font.pixelSize: 11 * root.uiScale
-                        elide: Text.ElideRight
-                        maximumLineCount: 2
-                        wrapMode: Text.WordWrap
-                    }
-                }
-
-                // Ver Dashboard.qml: un MouseArea manejado por un Layout
-                // (con Layout.* en vez de anchors) es "undefined
-                // behavior" en QtQuick y Quickshell lo marca como
-                // warning -- por eso va en este Item aparte, con
-                // anchors.fill normal.
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.launch(appDelegate.modelData)
-                }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                // positionChanged y no entered: al filtrar, las filas pasan solas bajo el mouse.
+                onPositionChanged: list.currentIndex = row.index
+                onClicked: root.launch(row.modelData)
             }
         }
-    }
 
-    Text {
-        Layout.alignment: Qt.AlignHCenter
-        visible: root.filtered.length === 0
-        text: "sin resultados"
-        color: Colors.fg
-        opacity: 0.5
-        font.family: Colors.fontFamily
-        font.pixelSize: 13 * root.uiScale
+        UiText {
+            anchors.centerIn: parent
+            visible: list.count === 0
+            text: "Sin resultados"
+            opacity: 0.5
+            font.pixelSize: 13 * root.uiScale
+        }
     }
 }

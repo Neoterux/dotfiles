@@ -2,38 +2,30 @@ import QtQuick
 import QtQuick.Layouts
 import "../../theme"
 
-// Tarjeta para cada metrica de PerformanceTab (GPU/CPU/RAM/Reloj) --
-// agrupa el RingGauge bajo un titulo, con un fondo tenue del mismo color
-// que el anillo, para que cada metrica se lea como su propio bloque en
-// vez de 4 anillos sueltos flotando en una fila sobre el fondo del drawer.
-Rectangle {
+// Tarjeta de cada metrica de PerformanceTab: titulo + RingGauge.
+Squircle {
     id: root
 
     property real uiScale: 1.0
     property string label: ""
-    property color tint: Colors.accent
-
     default property alias content: inner.data
 
-    implicitWidth: inner.implicitWidth + 26 * uiScale
-    implicitHeight: inner.implicitHeight + 20 * uiScale
-    radius: 16 * uiScale
-    color: Qt.rgba(tint.r, tint.g, tint.b, 0.10)
-    border.width: 1
-    border.color: Qt.rgba(tint.r, tint.g, tint.b, 0.3)
+    implicitWidth: inner.implicitWidth + 28 * uiScale
+    implicitHeight: inner.implicitHeight + 26 * uiScale
+    radius: 22 * uiScale
+    color: Colors.surface
 
     ColumnLayout {
         id: inner
         anchors.centerIn: parent
-        spacing: 10 * root.uiScale
+        spacing: 8 * root.uiScale
 
-        Text {
+        UiText {
             Layout.alignment: Qt.AlignHCenter
             text: root.label
-            color: root.tint
-            font.family: Colors.fontFamily
+            color: Colors.fgMuted
             font.pixelSize: 12 * root.uiScale
-            font.bold: true
+            font.weight: Font.DemiBold
         }
     }
 }

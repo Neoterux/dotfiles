@@ -17,15 +17,15 @@ IconButton {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
 
     readonly property bool online: NetRoute.online
     readonly property string iface: NetRoute.iface
 
     // Cableado: md-ethernet (el puerto RJ45), no fa-plug -- ese es un
     // enchufe/conector generico y no se lee como "red por cable".
-    icon: online ? (iface.startsWith("wl") ? "\u{f1eb}" : "\u{f0200}") : "\u{f092d}"
+    icon: online ? (iface.startsWith("wl") ? "\u{f05a9}" : "\u{f0200}") : "\u{f0319}"
     active: online
-    fontScale: online && !iface.startsWith("wl") ? 1.05 : 1.15
 
     readonly property var wifiDevice: {
         const list = Networking.devices.values.filter(d => d.type === DeviceType.Wifi);
@@ -137,14 +137,12 @@ IconButton {
                     color: root.connectivityColor
                 }
 
-                Text {
+                UiText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: NetworkConnectivity.toString(Networking.connectivity)
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
                     font.pixelSize: 14 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
             }
@@ -155,13 +153,11 @@ IconButton {
                 visible: root.wiredDevices.length > 0
                 spacing: 4 * root.uiScale
 
-                Text {
+                UiText {
                     text: "Cableado"
-                    color: Colors.fg
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 11 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
 
                 Repeater {
@@ -174,10 +170,10 @@ IconButton {
                         Layout.fillWidth: true
                         implicitHeight: wiredLayout.implicitHeight + 10 * root.uiScale
 
-                        Rectangle {
+                        Squircle {
                             anchors.fill: parent
-                            radius: 8 * root.uiScale
-                            color: wiredRow.modelData.hasLink ? Qt.darker(Colors.bg, 0.6) : "transparent"
+                            radius: 15 * root.uiScale
+                            color: wiredRow.modelData.hasLink ? Colors.surface : "transparent"
                         }
 
                         RowLayout {
@@ -189,18 +185,17 @@ IconButton {
                             spacing: 10 * root.uiScale
 
                             Rectangle {
-                                Layout.preferredWidth: 28 * root.uiScale
-                                Layout.preferredHeight: 28 * root.uiScale
+                                Layout.preferredWidth: 34 * root.uiScale
+                                Layout.preferredHeight: 34 * root.uiScale
                                 radius: width / 2
-                                color: wiredRow.modelData.hasLink ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.22) : Qt.darker(Colors.bg, 0.5)
+                                color: wiredRow.modelData.hasLink ? Colors.accentSoft : Colors.surface
 
-                                Text {
+                                UiIcon {
                                     anchors.centerIn: parent
-                                    text: "\u{f0200}" // md-ethernet, mismo glifo que el icono de la barra
+                                    text: "\u{f0200}"
                                     color: wiredRow.modelData.hasLink ? Colors.accent : Colors.fg
                                     opacity: wiredRow.modelData.hasLink ? 1 : 0.5
-                                    font.family: Colors.fontFamily
-                                    font.pixelSize: 13 * root.uiScale
+                                    font.pixelSize: 18 * root.uiScale
                                 }
                             }
 
@@ -208,25 +203,21 @@ IconButton {
                                 Layout.fillWidth: true
                                 spacing: 1 * root.uiScale
 
-                                Text {
+                                UiText {
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                     text: wiredRow.modelData.name
-                                    color: Colors.fg
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 13 * root.uiScale
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
 
-                                Text {
+                                UiText {
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                     elide: Text.ElideRight
                                     text: wiredRow.modelData.hasLink ? [wiredRow.modelData.address, wiredRow.modelData.linkSpeed > 0 ? wiredRow.modelData.linkSpeed + " Mbps" : ""].filter(s => s).join(" · ") : "sin enlace"
-                                    color: Colors.fg
                                     opacity: 0.5
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 11 * root.uiScale
                                 }
                             }
@@ -253,14 +244,6 @@ IconButton {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                visible: root.wiredDevices.length > 0 && root.wifiDevice !== null
-                height: 1
-                color: Colors.workspaceBorder
-                opacity: 0.25
-            }
-
             // --- Wifi ---
             ColumnLayout {
                 Layout.fillWidth: true
@@ -271,66 +254,27 @@ IconButton {
                     Layout.fillWidth: true
                     spacing: 8 * root.uiScale
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         text: "Wi-Fi"
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 11 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
 
-                    // Switch on/off hecho a mano (sin QtQuick.Controls,
-                    // mismo criterio que Slider.qml).
-                    Item {
-                        id: wifiToggle
-                        Layout.preferredWidth: 32 * root.uiScale
-                        Layout.preferredHeight: 17 * root.uiScale
+                    Toggle {
+                        uiScale: root.uiScale
                         enabled: Networking.wifiHardwareEnabled
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: height / 2
-                            color: Networking.wifiEnabled ? Colors.accent : Qt.darker(Colors.bg, 0.5)
-                            opacity: wifiToggle.enabled ? 1 : 0.4
-
-                            Behavior on color {
-                                ColorAnimation { duration: 120 }
-                            }
-                        }
-
-                        Rectangle {
-                            width: 13 * root.uiScale
-                            height: 13 * root.uiScale
-                            radius: width / 2
-                            y: 2 * root.uiScale
-                            color: Colors.fg
-                            opacity: wifiToggle.enabled ? 1 : 0.4
-                            x: Networking.wifiEnabled ? parent.width - width - 2 * root.uiScale : 2 * root.uiScale
-
-                            Behavior on x {
-                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: wifiToggle.enabled
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
-                        }
+                        checked: Networking.wifiEnabled
+                        onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
                     }
                 }
 
-                Text {
+                UiText {
                     visible: !Networking.wifiHardwareEnabled
                     text: "deshabilitado por hardware (rfkill)"
-                    color: Colors.fg
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 11 * root.uiScale
-                    font.italic: true
                 }
 
                 ColumnLayout {
@@ -349,10 +293,10 @@ IconButton {
                             Layout.fillWidth: true
                             implicitHeight: netRowLayout.implicitHeight + 8 * root.uiScale
 
-                            Rectangle {
+                            Squircle {
                                 anchors.fill: parent
-                                radius: 6 * root.uiScale
-                                color: netRow.modelData.connected ? Qt.darker(Colors.bg, 0.6) : (rowArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : "transparent")
+                                radius: 15 * root.uiScale
+                                color: netRow.modelData.connected ? Colors.surface : (rowArea.containsMouse ? Colors.surfaceHover : "transparent")
 
                                 Behavior on color {
                                     ColorAnimation { duration: 100 }
@@ -375,10 +319,10 @@ IconButton {
                                 spacing: 10 * root.uiScale
 
                                 Rectangle {
-                                    Layout.preferredWidth: 28 * root.uiScale
-                                    Layout.preferredHeight: 28 * root.uiScale
+                                    Layout.preferredWidth: 34 * root.uiScale
+                                    Layout.preferredHeight: 34 * root.uiScale
                                     radius: width / 2
-                                    color: netRow.modelData.connected ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.22) : Qt.darker(Colors.bg, 0.5)
+                                    color: netRow.modelData.connected ? Colors.accentSoft : Colors.surface
 
                                     RowLayout {
                                         anchors.centerIn: parent
@@ -411,35 +355,29 @@ IconButton {
                                         Layout.fillWidth: true
                                         spacing: 5 * root.uiScale
 
-                                        Text {
+                                        UiText {
                                             Layout.fillWidth: true
                                             Layout.minimumWidth: 0
                                             text: netRow.modelData.name
-                                            color: Colors.fg
-                                            font.family: Colors.fontFamily
                                             font.pixelSize: 13 * root.uiScale
-                                            font.bold: netRow.modelData.connected
+                                            font.weight: netRow.modelData.connected ? Font.DemiBold : Font.Normal
                                             elide: Text.ElideRight
                                         }
 
-                                        Text {
+                                        UiIcon {
                                             visible: netRow.modelData.security !== WifiSecurityType.Open
-                                            text: "\u{f023}" // nf-fa-lock, mismo glifo que PowerMenu "bloquear"
-                                            color: Colors.fg
+                                            text: "\u{f0341}"
                                             opacity: 0.6
-                                            font.family: Colors.fontFamily
                                             font.pixelSize: 10 * root.uiScale
                                         }
                                     }
 
-                                    Text {
+                                    UiText {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
                                         elide: Text.ElideRight
                                         text: netRow.modelData.stateChanging ? "conectando..." : (netRow.modelData.connected ? "conectada" : (netRow.modelData.known ? "guardada" : WifiSecurityType.toString(netRow.modelData.security)))
-                                        color: Colors.fg
                                         opacity: 0.5
-                                        font.family: Colors.fontFamily
                                         font.pixelSize: 11 * root.uiScale
                                     }
                                 }
@@ -486,51 +424,30 @@ IconButton {
                         }
                     }
 
-                    Text {
+                    UiText {
                         visible: root.sortedNetworks.length === 0
                         text: "buscando redes..."
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 11 * root.uiScale
-                        font.italic: true
                     }
                 }
             }
 
-            Text {
+            UiText {
                 visible: root.wifiDevice === null && root.wiredDevices.length === 0
                 text: "sin dispositivos de red"
-                color: Colors.fg
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
-                font.italic: true
             }
 
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: Colors.workspaceBorder
-                opacity: 0.25
-            }
-
-            Text {
-                text: "abrir nmtui (avanzado)"
-                color: Colors.fg
-                opacity: 0.7
-                font.family: Colors.fontFamily
-                font.pixelSize: 11 * root.uiScale
-                font.underline: true
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.expanded = false;
-                        nmtui.startDetached();
-                    }
+            ActionChip {
+                uiScale: root.uiScale
+                text: "Avanzado (nmtui)"
+                tint: Colors.fg
+                variant: "outline"
+                onClicked: {
+                    root.expanded = false;
+                    nmtui.startDetached();
                 }
             }
         }

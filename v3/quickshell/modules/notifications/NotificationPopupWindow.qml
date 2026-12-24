@@ -1,6 +1,6 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
+import "../../theme"
 
 // Ventana propia (PanelWindow) para los toasts de notificaciones nuevas,
 // apilados arriba a la derecha. Solo se instancia una vez, en el monitor
@@ -20,11 +20,15 @@ PanelWindow {
     }
     margins {
         top: Math.round(10 * uiScale)
-        right: Math.round(10 * uiScale)
+        right: 0
     }
 
-    implicitWidth: 340 * uiScale
-    implicitHeight: col.implicitHeight
+    // Llega al borde de la pantalla para que los toasts entren y salgan por ahi.
+    readonly property real side: Math.round(10 * uiScale)
+    implicitWidth: 340 * uiScale + side * 2
+    // Alto fijo: Hyprland anima cada cambio de tamaño de la ventana y deforma los toasts.
+    implicitHeight: Math.max(640 * uiScale, col.height)
+    mask: Region { item: col }
     color: "transparent"
     exclusiveZone: 0
     // Sin foco de teclado/mouse real -- son toasts informativos, no hay
@@ -32,19 +36,25 @@ PanelWindow {
     // clicks normales (eso no depende de esto).
     focusable: false
 
-    ColumnLayout {
+    Column {
         id: col
-        width: parent.width
+        x: root.side
+        width: 340 * root.uiScale
         spacing: 8 * root.uiScale
 
+        move: Transition {
+            Spring { properties: "y"; duration: 440 }
+        }
+
         Repeater {
-            model: NotificationState.popupIds
+            // Con el array directo, cada salida recrea todos los toasts y vuelven a entrar.
+            model: ScriptModel { values: NotificationState.popupIds }
 
             delegate: NotificationToast {
                 id: toastDelegate
                 required property var modelData
 
-                Layout.fillWidth: true
+                width: col.width
                 uiScale: root.uiScale
                 notification: NotificationState.findTracked(modelData)
                 visible: !!notification
@@ -52,7 +62,7 @@ PanelWindow {
                 // El id sale del modelo recien cuando la animacion de
                 // salida termino (`exited`), no cuando se decide que se
                 // va: si se sacara antes, el Repeater destruiria el
-                // delegate en el acto y no quedaria nada que disolver.
+                // delegate en el acto y no quedaria nada que animar.
                 exiting: NotificationState.exitingIds.indexOf(toastDelegate.modelData) !== -1
                 onExited: NotificationState.finishPopup(toastDelegate.modelData)
                 onCloseRequested: NotificationState.dismissPopup(toastDelegate.modelData)

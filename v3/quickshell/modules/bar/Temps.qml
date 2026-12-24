@@ -9,8 +9,10 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
+    // Solo CPU y GPU; el resto sigue en el drawer.
+    property bool brief: false
 
-    bg: Colors.bg
     fg: Colors.fg
     interactive: true
     visible: TempSensors.barEntries.length > 0
@@ -30,37 +32,31 @@ Pill {
     }
 
     Repeater {
-        model: TempSensors.barEntries
+        model: root.brief ? TempSensors.barEntries.slice(0, 2) : TempSensors.barEntries
 
         delegate: RowLayout {
             id: entry
             required property var modelData
             required property int index
-            spacing: 3 * root.uiScale
+            spacing: 4 * root.uiScale
+            Layout.leftMargin: entry.index > 0 ? 5 * root.uiScale : 0
 
-            Item {
-                visible: entry.index > 0
-                implicitWidth: 4 * root.uiScale
-            }
-
-            Text {
+            UiIcon {
                 text: entry.modelData.icon
-                color: entry.modelData.tint
-                font.family: Colors.fontFamily
-                font.pixelSize: root.fontPixelSize
+                color: Colors.fgMuted
+                font.pixelSize: root.iconPixelSize
             }
 
             Row {
                 Repeater {
                     model: entry.modelData.sensors
 
-                    delegate: Text {
+                    delegate: UiText {
                         id: value
                         required property var modelData
                         required property int index
                         text: (value.index > 0 ? "/" : "") + root.tempText(value.modelData)
                         color: root.tempColor(value.modelData)
-                        font.family: Colors.fontFamily
                         font.pixelSize: root.fontPixelSize
                     }
                 }
@@ -86,13 +82,10 @@ Pill {
         ColumnLayout {
             spacing: 10 * root.uiScale
 
-            Text {
-                // nf-fa-thermometer_half
-                text: "\u{f2c9}  Temperaturas"
-                color: Colors.fg
-                font.family: Colors.fontFamily
-                font.pixelSize: 13 * root.uiScale
-                font.bold: true
+            UiText {
+                text: "Temperaturas"
+                font.pixelSize: 14 * root.uiScale
+                font.weight: Font.DemiBold
             }
 
             Repeater {
@@ -104,30 +97,19 @@ Pill {
                     Layout.fillWidth: true
                     spacing: 3 * root.uiScale
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 1
-                        color: Colors.workspaceBorder
-                        opacity: 0.25
-                    }
-
                     RowLayout {
                         spacing: 6 * root.uiScale
 
-                        Text {
+                        UiText {
                             text: device.modelData.title
-                            color: Colors.fg
                             opacity: 0.85
-                            font.family: Colors.fontFamily
                             font.pixelSize: 12 * root.uiScale
-                            font.bold: true
+                            font.weight: Font.DemiBold
                         }
 
-                        Text {
+                        UiText {
                             text: device.modelData.subtitle
-                            color: Colors.fg
                             opacity: 0.4
-                            font.family: Colors.fontFamily
                             font.pixelSize: 10 * root.uiScale
                         }
                     }
@@ -141,22 +123,19 @@ Pill {
                             Layout.fillWidth: true
                             spacing: 16 * root.uiScale
 
-                            Text {
+                            UiText {
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 140 * root.uiScale
                                 text: row.modelData.label || "temp"
-                                color: Colors.fg
                                 opacity: row.modelData.onBar ? 0.9 : 0.6
-                                font.family: Colors.fontFamily
                                 font.pixelSize: 12 * root.uiScale
                             }
 
-                            Text {
+                            UiText {
                                 text: isNaN(row.modelData.celsius) ? "—" : row.modelData.celsius + " °C"
                                 color: root.tempColor(row.modelData)
-                                font.family: Colors.fontFamily
                                 font.pixelSize: 12 * root.uiScale
-                                font.bold: row.modelData.onBar
+                                font.weight: row.modelData.onBar ? Font.DemiBold : Font.Normal
                                 horizontalAlignment: Text.AlignRight
                             }
                         }
@@ -164,11 +143,9 @@ Pill {
                 }
             }
 
-            Text {
+            UiText {
                 text: "CPU/GPU cada " + TempSensors.fastInterval / 1000 + "s · discos cada " + TempSensors.slowInterval / 1000 + "s"
-                color: Colors.fg
                 opacity: 0.4
-                font.family: Colors.fontFamily
                 font.pixelSize: 10 * root.uiScale
             }
         }

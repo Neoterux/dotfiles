@@ -13,6 +13,7 @@ IconButton {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
 
     // Via `NotificationState.count` y no `trackedNotifications.values`
     // directo: ese atajo se saltearia la traba de `suspended` y volveria
@@ -26,9 +27,8 @@ IconButton {
     // -- incluido "limpiar todo" -- quedaba fuera de alcance.
     readonly property real listMaxHeight: (root.panelWindow && root.panelWindow.screen ? root.panelWindow.screen.height : 1080) * 0.6
 
-    icon: NotificationState.doNotDisturb ? "\u{f1f6}" : "\u{f0f3}" // nf-fa-bell-slash / nf-fa-bell
-    active: root.count > 0
-    fontScale: 1.05
+    icon: NotificationState.doNotDisturb ? "\u{f0a91}" : "\u{f009c}"
+    active: !NotificationState.doNotDisturb
 
     // El click sigue sirviendo para cerrarlo sin mover el mouse (se abre
     // solo al pasar por encima). Ya no hace falta la ventana de gracia
@@ -45,19 +45,18 @@ IconButton {
         anchors.right: parent.right
         anchors.topMargin: 1 * root.uiScale
         anchors.rightMargin: 1 * root.uiScale
-        width: Math.max(12 * root.uiScale, badgeText.implicitWidth + 4 * root.uiScale)
-        height: 12 * root.uiScale
+        width: Math.max(13 * root.uiScale, badgeText.implicitWidth + 6 * root.uiScale)
+        height: 13 * root.uiScale
         radius: height / 2
-        color: Colors.network
+        color: Colors.red
 
-        Text {
+        UiText {
             id: badgeText
             anchors.centerIn: parent
             text: root.count > 9 ? "9+" : root.count
-            color: Colors.fg
-            font.family: Colors.fontFamily
-            font.pixelSize: 8 * root.uiScale
-            font.bold: true
+            color: Colors.textDark
+            font.pixelSize: 9.5 * root.uiScale
+            font.weight: Font.DemiBold
         }
     }
 
@@ -96,70 +95,28 @@ IconButton {
                 Layout.fillWidth: true
                 spacing: 8 * root.uiScale
 
-                Text {
+                UiText {
                     Layout.fillWidth: true
                     text: "Notificaciones"
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
                     font.pixelSize: 14 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
 
-                // Switch de "no molestar" -- mismo patron que el de
-                // wifi/bluetooth (Rectangle a mano, sin QtQuick.Controls).
-                Item {
-                    id: dndToggle
-                    Layout.preferredWidth: 32 * root.uiScale
-                    Layout.preferredHeight: 17 * root.uiScale
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: NotificationState.doNotDisturb ? Colors.accent : Qt.darker(Colors.bg, 0.5)
-
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 13 * root.uiScale
-                        height: 13 * root.uiScale
-                        radius: width / 2
-                        y: 2 * root.uiScale
-                        color: Colors.fg
-                        x: NotificationState.doNotDisturb ? parent.width - width - 2 * root.uiScale : 2 * root.uiScale
-
-                        Behavior on x {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationState.doNotDisturb = !NotificationState.doNotDisturb
-                    }
+                Toggle {
+                    uiScale: root.uiScale
+                    checked: NotificationState.doNotDisturb
+                    onToggled: NotificationState.doNotDisturb = !NotificationState.doNotDisturb
                 }
             }
 
-            Text {
+            UiText {
                 visible: NotificationState.doNotDisturb
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                text: "No molestar activado -- las notificaciones nuevas no muestran toast (siguen quedando acá)"
-                color: Colors.fg
+                text: "No molestar: las nuevas se guardan acá sin avisar"
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 10 * root.uiScale
                 wrapMode: Text.WordWrap
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: Colors.workspaceBorder
-                opacity: 0.25
             }
 
             // La lista va adentro de un Flickable con tope de alto: el
@@ -238,33 +195,23 @@ IconButton {
                 }
             }
 
-            Text {
+            UiText {
                 visible: root.count === 0
                 Layout.fillWidth: true
-                text: "sin notificaciones"
-                color: Colors.fg
+                text: "Sin notificaciones"
                 opacity: 0.4
-                font.family: Colors.fontFamily
                 font.pixelSize: 12 * root.uiScale
-                font.italic: true
                 horizontalAlignment: Text.AlignHCenter
             }
 
-            Text {
+            ActionChip {
                 visible: root.count > 0
                 Layout.alignment: Qt.AlignHCenter
-                text: "limpiar todo"
-                color: Colors.network
-                font.family: Colors.fontFamily
-                font.pixelSize: 11 * root.uiScale
-                font.underline: true
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: NotificationState.clearAll()
-                }
+                uiScale: root.uiScale
+                text: "Limpiar todo"
+                tint: Colors.fg
+                variant: "outline"
+                onClicked: NotificationState.clearAll()
             }
         }
     }

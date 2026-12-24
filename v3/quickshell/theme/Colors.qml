@@ -1,46 +1,41 @@
 pragma Singleton
 import QtQuick
 
-// Paleta gruvbox, tomada de hyprland-neo/lookandfeel e
-// hyprland-legacy/../waybar/style.css para que la barra combine con el resto
-// del rice. Al ser `pragma Singleton` dentro de un directorio importado
-// (`import "../theme"`), QML lo trata como instancia unica: se referencia
-// como `Colors.bg`, `Colors.accent`, etc. sin necesidad de instanciarlo.
+// Paleta "Brasa": negro calido, con rojo y amarillo solo para lo activo.
 QtObject {
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    // Inter (adwaita-fonts); si falta, la de los iconos.
+    readonly property string fontFamily: Qt.fontFamilies().includes("Adwaita Sans") ? "Adwaita Sans" : iconFont
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
 
-    readonly property color bg: "#161320"
-    readonly property color bgTranslucent: Qt.rgba(17 / 255, 17 / 255, 27 / 255, 0.65)
-    readonly property color fg: "#ebdbb2"
-    readonly property color textDark: "#161320"
-    readonly property color accent: "#fe8019"
+    readonly property color bg: "#141010"
+    readonly property color fg: "#f6eee3"
+    readonly property color textDark: "#1c0e08"
+    readonly property color red: "#ff4a3d"
+    readonly property color yellow: "#ffc531"
+    readonly property color accent: yellow
 
-    readonly property color workspaceBorder: "#fbf1c7"
-    readonly property color workspaceActiveBg: "#fbf1c7"
-    readonly property color workspaceActiveFg: "#fe8019"
-    // Mismo tono que workspaceActiveBg pero translucido, para teñir TODO
-    // el contenedor de workspaces (no cada pill individual) con "algo del
-    // color del workspace activo" sin volverse un bloque solido opaco.
-    readonly property color workspaceActiveBgTranslucent: Qt.rgba(workspaceActiveBg.r, workspaceActiveBg.g, workspaceActiveBg.b, 0.28)
+    // Islas de la barra y tarjetas flotantes, sobre el blur del compositor.
+    readonly property color glass: Qt.rgba(bg.r, bg.g, bg.b, 0.50)
+    readonly property color outline: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
+    readonly property color fgMuted: Qt.rgba(fg.r, fg.g, fg.b, 0.70)
+    readonly property color fgFaint: Qt.rgba(fg.r, fg.g, fg.b, 0.25)
+    readonly property color surface: Qt.rgba(fg.r, fg.g, fg.b, 0.06)
+    readonly property color surfaceHover: Qt.rgba(fg.r, fg.g, fg.b, 0.13)
+    readonly property color track: Qt.rgba(fg.r, fg.g, fg.b, 0.10)
+    readonly property color accentSoft: Qt.rgba(accent.r, accent.g, accent.b, 0.15)
 
-    readonly property color launcher: "#161320"
-    readonly property color launcherFg: "#fe8019"
-    readonly property color network: "#fb4934"
-    readonly property color networkOffline: "#3c3836"
-    readonly property color volume: "#fae3b0"
-    readonly property color backlight: "#f8bd96"
-    readonly property color clock: "#8ec07c"
-    readonly property color memory: "#fabd2f"
-    readonly property color cpu: "#b8bb26"
-    readonly property color netDown: "#83a598"
-    readonly property color netUp: "#d3869b"
+    readonly property color network: "#ff5d50"
+    readonly property color cpu: yellow
+    readonly property color memory: "#ff9a3c"
+    readonly property color netDown: "#7fb4cf"
+    readonly property color netUp: "#ff7d6b"
+    readonly property color diskRead: "#7fb4cf"
+    readonly property color diskWrite: "#ff9a3c"
     // Programas, kernel, GPU, drivers: distinguibles tambien con daltonismo.
-    readonly property var memoryParts: ["#c98a1b", "#4a8fd0", "#e0503c", "#8f7fd6"]
+    readonly property var memoryParts: ["#e8ab20", "#4a8fd0", "#d93a2e", "#e8dccb"]
 
-    // Estados de servidor para la tab "Servers" del dashboard (ver
-    // dashboard/ServersTab.qml). Mismos tonos gruvbox que el resto.
-    readonly property color statusUp: "#b8bb26"
-    readonly property color statusDegraded: "#fabd2f"
-    readonly property color statusDown: "#fb4934"
-    readonly property color statusUnknown: "#7c6f64"
+    readonly property color statusUp: "#a5c46b"
+    readonly property color statusDegraded: "#ffc531"
+    readonly property color statusDown: "#ff4a3d"
+    readonly property color statusUnknown: "#8a7f76"
 }

@@ -3,7 +3,7 @@ import Quickshell.Io
 // Procesos: abre btop en una terminal.
 IconButton {
     id: root
-    icon: "" // nf-fa-tasks
+    icon: "\u{f0430}"
 
     Process {
         id: proc

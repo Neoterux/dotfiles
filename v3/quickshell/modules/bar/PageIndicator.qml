@@ -30,11 +30,11 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
     // Alguna tarjeta del drawer esta agarrada: mientras tanto el drawer no
     // se cierra aunque el mouse se salga (ver `hoverHold` en Drawer.qml).
     property bool dragging: false
 
-    bg: Colors.workspaceActiveBgTranslucent
     fg: Colors.fg
     hPadding: 7 * uiScale
     interactive: true
@@ -108,14 +108,14 @@ Pill {
             required property int index
             readonly property bool isActive: dot.index + 1 === root.active
 
-            implicitWidth: 12 * root.uiScale
+            implicitWidth: (dot.isActive ? 18 : 8) * root.uiScale
             implicitHeight: 16 * root.uiScale
 
             Rectangle {
                 anchors.centerIn: parent
-                width: dot.isActive ? 10 * root.uiScale : 6 * root.uiScale
-                height: width
-                radius: width / 2
+                width: (dot.isActive ? 18 : 6) * root.uiScale
+                height: 6 * root.uiScale
+                radius: height / 2
                 color: dot.isActive ? Colors.accent : Colors.fg
                 opacity: dot.isActive ? 1 : 0.4
 
@@ -141,13 +141,11 @@ Pill {
         ColumnLayout {
             spacing: 8 * root.uiScale
 
-            Text {
-                text: "paginas \u{b7} workspace " + (root.workspace ? root.workspace.name : "")
-                color: Colors.fg
+            UiText {
+                text: "Páginas \u{b7} workspace " + (root.workspace ? root.workspace.name : "")
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
-                font.bold: true
+                font.weight: Font.DemiBold
             }
 
             // Fila de tarjetas. Cada `slot` queda fijo en su lugar y lo que se
@@ -188,23 +186,23 @@ Pill {
                         z: dragArea.drag.active ? 10 : 0
 
                         // Marca de donde va a caer la tarjeta arrastrada.
-                        Rectangle {
+                        Squircle {
                             anchors.fill: parent
-                            radius: 8 * root.uiScale
+                            radius: 15 * root.uiScale
                             color: "transparent"
-                            border.width: 1.5
-                            border.color: Colors.accent
+                            strokeWidth: 1.5
+                            strokeColor: Colors.accent
                             opacity: slot.isDropTarget ? 0.9 : 0
                         }
 
-                        Rectangle {
+                        Squircle {
                             id: card
                             width: strip.cardW
                             height: strip.cardH
-                            radius: 8 * root.uiScale
-                            color: slot.isActive ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.22) : (dragArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : Qt.rgba(1, 1, 1, 0.04))
-                            border.width: slot.isActive ? 1.5 : 1
-                            border.color: slot.isActive ? Colors.accent : Qt.rgba(1, 1, 1, 0.12)
+                            radius: 15 * root.uiScale
+                            color: slot.isActive ? Colors.accentSoft : (dragArea.containsMouse ? Colors.surfaceHover : Colors.surface)
+                            strokeWidth: slot.isActive ? 1.5 : 0.5
+                            strokeColor: slot.isActive ? Colors.accent : Colors.outline
                             opacity: dragArea.drag.active ? 0.85 : 1
                             scale: dragArea.drag.active ? 1.05 : 1
 
@@ -212,16 +210,15 @@ Pill {
                                 NumberAnimation { duration: 100 }
                             }
 
-                            Text {
+                            UiText {
                                 anchors.left: parent.left
                                 anchors.top: parent.top
                                 anchors.margins: 5 * root.uiScale
                                 text: slot.index + 1
                                 color: slot.isActive ? Colors.accent : Colors.fg
                                 opacity: slot.isActive ? 1 : 0.6
-                                font.family: Colors.fontFamily
                                 font.pixelSize: 10 * root.uiScale
-                                font.bold: true
+                                font.weight: Font.DemiBold
                             }
 
                             // Hasta 4 iconos; si hay mas, "+N".
@@ -248,34 +245,28 @@ Pill {
                                             source: app.src
                                         }
 
-                                        Text {
+                                        UiText {
                                             anchors.centerIn: parent
                                             visible: app.src === ""
                                             text: app.modelData ? app.modelData.charAt(0).toUpperCase() : "?"
-                                            color: Colors.fg
-                                            font.family: Colors.fontFamily
                                             font.pixelSize: 11 * root.uiScale
-                                            font.bold: true
+                                            font.weight: Font.DemiBold
                                         }
                                     }
                                 }
 
-                                Text {
+                                UiText {
                                     visible: slot.apps.length > 4
                                     text: "+" + (slot.apps.length - 4)
-                                    color: Colors.fg
                                     opacity: 0.6
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 10 * root.uiScale
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
-                                Text {
+                                UiText {
                                     visible: slot.apps.length === 0
-                                    text: "vacia"
-                                    color: Colors.fg
+                                    text: "vacía"
                                     opacity: 0.4
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 10 * root.uiScale
                                 }
                             }
@@ -316,21 +307,19 @@ Pill {
                 }
 
                 // Tarjeta "+": pagina nueva vacia al final.
-                Rectangle {
+                Squircle {
                     x: root.count * strip.stride
                     width: strip.cardW
                     height: strip.cardH
-                    radius: 8 * root.uiScale
-                    color: plusArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.18)
+                    radius: 15 * root.uiScale
+                    color: plusArea.containsMouse ? Colors.surfaceHover : "transparent"
+                    strokeWidth: 0.5
+                    strokeColor: Colors.outline
 
-                    Text {
+                    UiText {
                         anchors.centerIn: parent
                         text: "+"
-                        color: Colors.fg
                         opacity: plusArea.containsMouse ? 0.9 : 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 18 * root.uiScale
                     }
 
@@ -344,11 +333,9 @@ Pill {
                 }
             }
 
-            Text {
-                text: "arrastra para reordenar \u{b7} click para ir"
-                color: Colors.fg
+            UiText {
+                text: "Arrastrá para reordenar \u{b7} click para ir"
                 opacity: 0.4
-                font.family: Colors.fontFamily
                 font.pixelSize: 10 * root.uiScale
             }
         }

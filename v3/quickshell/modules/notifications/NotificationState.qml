@@ -158,7 +158,7 @@ QtObject {
         root.exitingIds = [...root.exitingIds, id];
     }
 
-    // La llama el toast cuando termino de disolverse. Recien aca
+    // La llama el toast cuando termino de salir. Recien aca
     // desaparece de verdad.
     function finishPopup(id) {
         root.popupIds = root.popupIds.filter(i => i !== id);

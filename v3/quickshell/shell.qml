@@ -7,18 +7,20 @@ import Quickshell
 import "modules/bar" as Bar
 import "modules/notifications" as Notif
 import "modules/hotcorner" as HotCorner
+import "modules/osd" as Osd
 
 // Punto de entrada de Quickshell (equivalente al `waybar/config` +
-// `style.css`, pero programable). Levanta una barra flotante por cada
-// monitor conectado, replicando los modulos que ya tenias en waybar:
-// launcher, backlight, volumen | workspaces | red, cpu, memoria, reloj.
+// `style.css`, pero programable). Levanta una barra de islas
+// flotantes por cada monitor conectado.
 //
 // Para probarla sin tocar el waybar que ya tenes corriendo:
 //   quickshell -p ~/.config/quickshell
 // Para que sea la config por defecto (la que arranca con `qs`/`quickshell`
 // a secas) ya alcanza con que viva en ~/.config/quickshell/shell.qml.
 ShellRoot {
-    // Tabla de escala por monitor: 1.0 = tamaño base (barra de ~26px).
+    id: root
+
+    // Tabla de escala por monitor: 1.0 = tamaño base (islas de 34px).
     // Se busca por nombre de output (el mismo que usan `hyprctl monitors`
     // y monitors.conf, p.ej. "DP-1"/"DP-3"). Cualquier monitor que no este
     // en la tabla usa `default`.
@@ -47,19 +49,14 @@ ShellRoot {
                 right: true
             }
 
-            implicitHeight: Math.round(30 * uiScale)
+            // 6 de aire arriba + 34 de las islas; las ventanas suman su propio margen.
+            readonly property real topGap: Math.round(6 * uiScale)
+            implicitHeight: topGap + Math.round(34 * uiScale)
             color: "transparent"
-
-            // Barra a todo lo ancho, pegada al borde (sin margenes/gap
-            // como antes -- ver Bar.qml para el look sin bordes).
-            margins {
-                top: 0
-                left: 0
-                right: 0
-            }
 
             Bar.Bar {
                 anchors.fill: parent
+                anchors.topMargin: panel.topGap
                 uiScale: panel.uiScale
                 // Los dropdowns (calendario, etc.) necesitan la PanelWindow
                 // como parentWindow para poder anclarse correctamente.
@@ -74,6 +71,10 @@ ShellRoot {
         model: Quickshell.screens
 
         HotCorner.HotCorner {}
+    }
+
+    Osd.VolumeOsd {
+        scaleFor: root.scaleFor
     }
 
     // Toasts de notificaciones nuevas -- una sola ventana, en el primer

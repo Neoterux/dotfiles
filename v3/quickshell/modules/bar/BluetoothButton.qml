@@ -16,11 +16,8 @@ IconButton {
     readonly property bool btEnabled: available && adapter.enabled
 
     visible: available
-    // Un solo icono para ambos estados -- el color (`active`) ya
-    // distingue encendido/apagado, no hace falta un segundo glifo.
-    icon: "" // nf-fa-bluetooth_b
+    icon: root.connectedDevices.length > 0 ? "\u{f00b1}" : "\u{f00af}"
     active: btEnabled
-    fontScale: 1.15
 
     onLeftClicked: root.expanded = !root.expanded
     onRightClicked: {
@@ -29,6 +26,7 @@ IconButton {
     }
 
     property bool expanded: false
+    engaged: root.expanded
 
     // Solo escanear activamente (visible a otros y buscando dispositivos
     // nuevos) mientras el drawer esta abierto -- mismo criterio que el
@@ -74,55 +72,20 @@ IconButton {
                 Layout.fillWidth: true
                 spacing: 8 * root.uiScale
 
-                Text {
+                UiText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: root.adapter ? root.adapter.name : "Bluetooth"
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
                     font.pixelSize: 14 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
 
-                // Switch on/off (mismo patron que el de wifi en NetworkStatus.qml).
-                Item {
-                    id: btToggle
-                    Layout.preferredWidth: 32 * root.uiScale
-                    Layout.preferredHeight: 17 * root.uiScale
+                Toggle {
+                    uiScale: root.uiScale
                     enabled: root.available
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: root.btEnabled ? Colors.accent : Qt.darker(Colors.bg, 0.5)
-                        opacity: btToggle.enabled ? 1 : 0.4
-
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 13 * root.uiScale
-                        height: 13 * root.uiScale
-                        radius: width / 2
-                        y: 2 * root.uiScale
-                        color: Colors.fg
-                        opacity: btToggle.enabled ? 1 : 0.4
-                        x: root.btEnabled ? parent.width - width - 2 * root.uiScale : 2 * root.uiScale
-
-                        Behavior on x {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: btToggle.enabled
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.adapter.enabled = !root.adapter.enabled
-                    }
+                    checked: root.btEnabled
+                    onToggled: root.adapter.enabled = !root.adapter.enabled
                 }
             }
 
@@ -131,22 +94,11 @@ IconButton {
                 visible: root.btEnabled
                 spacing: 14 * root.uiScale
 
-                Text {
-                    text: (root.adapter && root.adapter.discovering) ? "buscando dispositivos..." : "visible y detectable"
-                    color: Colors.fg
+                UiText {
+                    text: (root.adapter && root.adapter.discovering) ? "Buscando dispositivos…" : "Visible y detectable"
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 10 * root.uiScale
-                    font.italic: true
                 }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                visible: root.btEnabled
-                height: 1
-                color: Colors.workspaceBorder
-                opacity: 0.25
             }
 
             ColumnLayout {
@@ -172,25 +124,19 @@ IconButton {
                     devices: root.availableDevices
                 }
 
-                Text {
+                UiText {
                     visible: root.adapter && root.adapter.devices.values.length === 0
                     text: root.adapter && root.adapter.discovering ? "buscando..." : "sin dispositivos"
-                    color: Colors.fg
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 12 * root.uiScale
-                    font.italic: true
                 }
             }
 
-            Text {
+            UiText {
                 visible: !root.btEnabled
                 text: "Bluetooth desactivado"
-                color: Colors.fg
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 12 * root.uiScale
-                font.italic: true
             }
         }
     }

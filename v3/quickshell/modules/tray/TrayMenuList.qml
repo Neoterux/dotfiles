@@ -34,18 +34,15 @@ ColumnLayout {
         menu: root.menuHandle
     }
 
-    Text {
+    UiText {
         // Un menu vacio no es raro: hay apps que recien arman el DBusMenu
         // cuando se lo piden, asi que la primera apertura puede llegar sin
         // entradas todavia.
         visible: opener.children.values.length === 0
         Layout.fillWidth: true
         text: "sin opciones"
-        color: Colors.fg
         opacity: 0.45
-        font.family: Colors.fontFamily
         font.pixelSize: 12 * root.uiScale
-        font.italic: true
     }
 
     Repeater {
@@ -81,10 +78,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: rowLayout.implicitHeight + 9 * root.uiScale
 
-                Rectangle {
+                Squircle {
                     anchors.fill: parent
-                    radius: 8 * root.uiScale
-                    color: hover.containsMouse ? Qt.lighter(Colors.bg, 2.2) : "transparent"
+                    radius: 15 * root.uiScale
+                    color: hover.containsMouse ? Colors.surfaceHover : "transparent"
 
                     Behavior on color {
                         ColorAnimation { duration: 90 }
@@ -100,13 +97,12 @@ ColumnLayout {
                     anchors.rightMargin: 9 * root.uiScale
                     spacing: 8 * root.uiScale
 
-                    Text {
+                    UiIcon {
                         visible: entry.isCheckable
-                        text: entry.modelData.buttonType === QsMenuButtonType.RadioButton ? (entry.isChecked ? "\u{f192}" : "\u{f10c}") // nf-fa-dot_circle_o / nf-fa-circle_o
-                                                                                          : (entry.isChecked ? "\u{f046}" : "\u{f096}") // nf-fa-check_square_o / nf-fa-square_o
+                        text: entry.modelData.buttonType === QsMenuButtonType.RadioButton ? (entry.isChecked ? "\u{f043e}" : "\u{f043d}")
+                                                                                          : (entry.isChecked ? "\u{f0132}" : "\u{f0131}")
                         color: entry.isChecked ? Colors.accent : Colors.fg
                         opacity: entry.isChecked ? 1 : 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 12 * root.uiScale
                     }
 
@@ -116,23 +112,19 @@ ColumnLayout {
                         source: TrayIcons.usable(entry.modelData.icon) ? entry.modelData.icon : ""
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: entry.modelData.text
-                        color: Colors.fg
                         opacity: entry.modelData.enabled ? 1 : 0.4
-                        font.family: Colors.fontFamily
                         font.pixelSize: 12 * root.uiScale
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    UiIcon {
                         visible: entry.modelData.hasChildren
-                        text: "\u{f054}" // nf-fa-chevron_right
-                        color: Colors.fg
+                        text: "\u{f0142}"
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 9 * root.uiScale
                         rotation: entry.expanded ? 90 : 0
 

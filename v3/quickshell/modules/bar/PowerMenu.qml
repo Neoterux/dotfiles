@@ -13,9 +13,10 @@ IconButton {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
     property string armed: ""
 
-    icon: "\u{f011}" // nf-fa-power_off
+    icon: "\u{f0425}"
 
     onLeftClicked: {
         root.expanded = !root.expanded;
@@ -68,8 +69,8 @@ IconButton {
 
             PowerMenuButton {
                 uiScale: root.uiScale
-                icon: "\u{f023}"
-                label: "bloquear"
+                icon: "\u{f0341}"
+                label: "Bloquear"
                 onActivated: {
                     lockProc.startDetached();
                     root.expanded = false;
@@ -78,8 +79,8 @@ IconButton {
 
             PowerMenuButton {
                 uiScale: root.uiScale
-                icon: "\u{f08b}"
-                label: "salir"
+                icon: "\u{f0343}"
+                label: "Salir"
                 needsConfirm: true
                 armed: root.armed === "logout"
                 onArm: root.armed = "logout"
@@ -91,8 +92,8 @@ IconButton {
 
             PowerMenuButton {
                 uiScale: root.uiScale
-                icon: "\u{f021}"
-                label: "reiniciar"
+                icon: "\u{f0709}"
+                label: "Reiniciar"
                 needsConfirm: true
                 armed: root.armed === "reboot"
                 onArm: root.armed = "reboot"
@@ -104,8 +105,8 @@ IconButton {
 
             PowerMenuButton {
                 uiScale: root.uiScale
-                icon: "\u{f186}"
-                label: "suspender"
+                icon: "\u{f0594}"
+                label: "Suspender"
                 onActivated: {
                     suspendProc.startDetached();
                     root.expanded = false;
@@ -114,8 +115,8 @@ IconButton {
 
             PowerMenuButton {
                 uiScale: root.uiScale
-                icon: "\u{f011}"
-                label: "apagar"
+                icon: "\u{f0425}"
+                label: "Apagar"
                 needsConfirm: true
                 armed: root.armed === "poweroff"
                 onArm: root.armed = "poweroff"

@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../../theme"
 import "../drawer"
+import "../osd"
 
 // Equivalente a "wireplumber" de waybar, pero leyendo Pipewire directo
 // (sin pasar por wpctl) para que el volumen se actualice reactivamente.
@@ -24,11 +25,14 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
     property bool sliderHeld: false
+    onExpandedChanged: OsdState.sliders += expanded ? 1 : -1
 
-    bg: Colors.volume
-    fg: Colors.textDark
+    hPadding: 8 * uiScale
     interactive: true
+
+    readonly property string glyph: root.muted || root.volumePct === 0 ? "\u{f0581}" : root.volumePct < 34 ? "\u{f057f}" : root.volumePct < 67 ? "\u{f0580}" : "\u{f057e}"
 
     // Mantiene el nodo "trackeado" para recibir sus cambios de volumen/mute.
     // name/description/isSink son constantes (no hace falta trackear los
@@ -37,13 +41,17 @@ Pill {
         objects: root.sink ? [root.sink] : []
     }
 
-    Text {
-        // nf-fa-volume_off (mute, plano astral U+F075F) / nf-fa-volume_up (U+F028).
-        // Como escape unicode literal: pegar el glifo termino guardando
-        // string vacio de forma intermitente durante la edicion.
-        text: (root.muted ? "\u{f075f} " : "\u{f028} ") + root.volumePct + "%"
+    UiIcon {
+        text: root.glyph
         color: root.fg
-        font.family: Colors.fontFamily
+        opacity: root.muted ? 0.4 : 1
+        font.pixelSize: root.iconPixelSize
+    }
+
+    UiText {
+        text: root.volumePct + "%"
+        color: root.fg
+        opacity: root.muted ? 0.4 : 1
         font.pixelSize: root.fontPixelSize
     }
 
@@ -93,33 +101,27 @@ Pill {
                 Layout.fillWidth: true
                 spacing: 10 * root.uiScale
 
-                Text {
-                    text: root.sink ? root.sink.description : "sin salida de audio"
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
+                UiText {
+                    text: "Volumen"
+                    font.weight: Font.DemiBold
                     font.pixelSize: 13 * root.uiScale
                     elide: Text.ElideRight
                     Layout.preferredWidth: 180 * root.uiScale
                 }
 
-                Text {
+                UiText {
                     text: root.volumePct + "%"
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
                     font.pixelSize: 13 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
             }
 
             RowLayout {
                 spacing: 10 * root.uiScale
 
-                Text {
-                    // mismo par de iconos mute/volumen que el pill de arriba
-                    text: root.muted ? "\u{f075f}" : "\u{f028}"
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
-                    font.pixelSize: 15 * root.uiScale
+                UiIcon {
+                    text: root.glyph
+                    font.pixelSize: 19 * root.uiScale
 
                     MouseArea {
                         anchors.fill: parent
@@ -133,7 +135,10 @@ Pill {
                 }
 
                 Slider {
+                    Layout.fillWidth: true
                     uiScale: root.uiScale
+                    // Rojo por encima del 100%: ahi ya distorsiona.
+                    fillColor: value * 1.5 > 1.005 ? Colors.red : Colors.accent
                     onPressedChanged: root.sliderHeld = pressed
                     Component.onDestruction: root.sliderHeld = false
                     value: root.sink && root.sink.audio ? root.sink.audio.volume / 1.5 : 0
@@ -144,39 +149,12 @@ Pill {
                 }
             }
 
-            Text {
-                text: "abrir mezclador (alsamixer)"
-                color: Colors.fg
-                opacity: 0.7
-                font.family: Colors.fontFamily
-                font.pixelSize: 11 * root.uiScale
-                font.underline: true
 
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.expanded = false;
-                        mixer.startDetached();
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: Colors.workspaceBorder
-                opacity: 0.25
-            }
-
-            Text {
-                text: "salida de audio"
-                color: Colors.fg
+            UiText {
+                text: "Salida"
                 opacity: 0.5
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
-                font.bold: true
+                font.weight: Font.DemiBold
             }
 
             ColumnLayout {
@@ -194,10 +172,10 @@ Pill {
                         Layout.fillWidth: true
                         implicitHeight: sinkRow.implicitHeight + 8 * root.uiScale
 
-                        Rectangle {
+                        Squircle {
                             anchors.fill: parent
-                            radius: 6 * root.uiScale
-                            color: sinkDelegate.isDefault ? Qt.darker(Colors.bg, 0.6) : (sinkArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : "transparent")
+                            radius: 15 * root.uiScale
+                            color: sinkDelegate.isDefault ? Colors.surface : (sinkArea.containsMouse ? Colors.surfaceHover : "transparent")
 
                             Behavior on color {
                                 ColorAnimation { duration: 100 }
@@ -212,22 +190,19 @@ Pill {
                             anchors.margins: 6 * root.uiScale
                             spacing: 8 * root.uiScale
 
-                            Text {
-                                text: sinkDelegate.isDefault ? "\u{f00c}" : ""
+                            UiIcon {
+                                text: sinkDelegate.isDefault ? "\u{f012c}" : ""
                                 color: Colors.accent
-                                font.family: Colors.fontFamily
                                 font.pixelSize: 11 * root.uiScale
                                 Layout.preferredWidth: 12 * root.uiScale
                             }
 
-                            Text {
+                            UiText {
                                 Layout.fillWidth: true
                                 text: sinkDelegate.modelData.description || sinkDelegate.modelData.name
-                                color: Colors.fg
                                 opacity: sinkDelegate.isDefault ? 1 : 0.75
-                                font.family: Colors.fontFamily
                                 font.pixelSize: 12 * root.uiScale
-                                font.bold: sinkDelegate.isDefault
+                                font.weight: sinkDelegate.isDefault ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
                         }
@@ -242,14 +217,22 @@ Pill {
                     }
                 }
 
-                Text {
+                UiText {
                     visible: root.audioSinks.length === 0
-                    text: "sin salidas detectadas"
-                    color: Colors.fg
+                    text: "Sin salidas detectadas"
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 11 * root.uiScale
-                    font.italic: true
+                }
+            }
+
+            ActionChip {
+                uiScale: root.uiScale
+                text: "Mezclador"
+                tint: Colors.fg
+                variant: "outline"
+                onClicked: {
+                    root.expanded = false;
+                    mixer.startDetached();
                 }
             }
         }

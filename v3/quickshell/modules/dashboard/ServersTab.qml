@@ -116,15 +116,12 @@ GridLayout {
         onLoadFailed: root.servers = []
     }
 
-    Text {
+    UiText {
         Layout.columnSpan: 2
         visible: root.servers.length === 0
-        text: "sin datos -- configura tus servidores en\n~/.config/quickshell/db-servers.json y corre\nscripts/check-db-servers.py"
-        color: Colors.fg
+        text: "Sin datos: configurá tus servidores en\n~/.config/quickshell/db-servers.json y corré\nscripts/check-db-servers.py"
         opacity: 0.5
-        font.family: Colors.fontFamily
         font.pixelSize: 12 * root.uiScale
-        font.italic: true
         horizontalAlignment: Text.AlignHCenter
         Layout.alignment: Qt.AlignHCenter
     }
@@ -132,7 +129,7 @@ GridLayout {
     Repeater {
         model: root.servers
 
-        delegate: Rectangle {
+        delegate: Squircle {
             id: card
             required property var modelData
             readonly property string status: ["up", "down", "degraded"].includes(card.modelData.status) ? card.modelData.status : "unknown"
@@ -159,20 +156,14 @@ GridLayout {
             // y el nombre salia cortado.
             Layout.preferredWidth: 268 * root.uiScale
             Layout.fillHeight: true
-            Layout.minimumHeight: content.implicitHeight + 18 * root.uiScale
-            radius: 12 * root.uiScale
-            // Tinte del color de estado -- mismo criterio visual que
-            // MetricCard (Performance) y los workspaces enfocados, en vez
-            // del gris plano que tenia antes (el punto de color solo ya
-            // no alcanzaba para leer el estado de un vistazo).
-            color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.1)
-            border.width: 1
-            border.color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.3)
+            Layout.minimumHeight: content.implicitHeight + 28 * root.uiScale
+            radius: 22 * root.uiScale
+            color: card.status === "down" ? Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.14) : Colors.surface
 
             ColumnLayout {
                 id: content
                 anchors.fill: parent
-                anchors.margins: 10 * root.uiScale
+                anchors.margins: 14 * root.uiScale
                 spacing: 4 * root.uiScale
 
                 RowLayout {
@@ -186,13 +177,11 @@ GridLayout {
                         color: root.statusColor(card.status)
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         text: card.modelData.name || "?"
-                        color: Colors.fg
-                        font.family: Colors.fontFamily
                         font.pixelSize: 13 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         // Ensanchar la tarjeta soluciona los nombres que hay
                         // hoy, no los que el usuario ponga mañana: con dos
                         // lineas un nombre largo se lee entero en vez de
@@ -203,12 +192,11 @@ GridLayout {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    UiText {
                         text: card.status
                         color: root.statusColor(card.status)
-                        font.family: Colors.fontFamily
                         font.pixelSize: 10 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                 }
 
@@ -219,34 +207,29 @@ GridLayout {
                     spacing: 5 * root.uiScale
                     visible: !!card.modelData.url || !!card.modelData.engine
 
-                    Text {
+                    UiText {
                         visible: !!card.modelData.engine
                         text: card.modelData.engine || ""
                         color: Colors.accent
                         opacity: 0.85
-                        font.family: Colors.fontFamily
                         font.pixelSize: 9 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         text: card.modelData.url || ""
-                        color: Colors.fg
                         opacity: 0.6
-                        font.family: Colors.fontFamily
                         font.pixelSize: 10 * root.uiScale
                         elide: Text.ElideLeft
                     }
                 }
 
-                Text {
+                UiText {
                     visible: !!card.modelData.note
                     Layout.fillWidth: true
                     text: card.modelData.note || ""
-                    color: Colors.fg
                     opacity: 0.75
-                    font.family: Colors.fontFamily
                     font.pixelSize: 10 * root.uiScale
                     wrapMode: Text.WordWrap
                 }
@@ -287,24 +270,21 @@ GridLayout {
                                 Layout.fillWidth: true
                                 spacing: 4 * root.uiScale
 
-                                Text {
+                                UiText {
                                     text: metricCell.modelData.label || ""
-                                    color: Colors.fg
                                     opacity: 0.45
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 9 * root.uiScale
                                     elide: Text.ElideRight
                                 }
 
                                 Item { Layout.fillWidth: true }
 
-                                Text {
+                                UiText {
                                     text: metricCell.modelData.value !== undefined ? String(metricCell.modelData.value) : ""
                                     color: root.levelColor(metricCell.modelData.level)
                                     opacity: metricCell.modelData.level === "warn" || metricCell.modelData.level === "crit" ? 1 : 0.85
-                                    font.family: Colors.fontFamily
                                     font.pixelSize: 10 * root.uiScale
-                                    font.bold: metricCell.modelData.level === "crit"
+                                    font.weight: metricCell.modelData.level === "crit" ? Font.DemiBold : Font.Normal
                                 }
                             }
 
@@ -338,23 +318,19 @@ GridLayout {
                     Layout.topMargin: 2 * root.uiScale
                     spacing: 6 * root.uiScale
 
-                    Text {
+                    UiText {
                         visible: card.modelData.latencyMs !== undefined
                         text: card.modelData.latencyMs + "ms"
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 9 * root.uiScale
                     }
 
                     Item { Layout.fillWidth: true }
 
-                    Text {
+                    UiText {
                         visible: !!card.modelData.checkedAt
                         text: root.relativeTime(card.modelData.checkedAt)
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 9 * root.uiScale
                     }
                 }

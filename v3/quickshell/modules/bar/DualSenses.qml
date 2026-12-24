@@ -53,10 +53,10 @@ QtObject {
         root.details = out;
     }
 
-    // nativePath -> codigo de edicion. El script consulta cada mando una sola vez y lo recuerda.
+    // nativePath -> codigo de edicion. El programa (scripts/build.sh) consulta cada mando una sola vez y lo recuerda.
     property var editions: ({})
     readonly property Process editionProbe: Process {
-        command: ["python3", "-I", Qt.resolvedUrl("../../scripts/dualsense-edition.py").toString().replace("file://", "")]
+        command: [Qt.resolvedUrl("../../scripts/dualsense-edition").toString().replace("file://", "")]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = {};

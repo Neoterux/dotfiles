@@ -19,32 +19,25 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6 * root.uiScale
 
-        Text {
+        UiText {
             text: dir.arrow
             color: dir.tint
-            font.family: Colors.fontFamily
             font.pixelSize: 12 * root.uiScale
-            font.bold: true
+            font.weight: Font.DemiBold
         }
-        Text {
+        UiText {
             text: NetUsage.fmt(dir.rate, "B/s")
-            color: Colors.fg
-            font.family: Colors.fontFamily
             font.pixelSize: 11 * root.uiScale
         }
-        Text {
+        UiText {
             Layout.fillWidth: true
             text: (dir.rate * 8 / 1e6).toFixed(1) + " Mbps"
-            color: Colors.fg
             opacity: 0.55
-            font.family: Colors.fontFamily
             font.pixelSize: 11 * root.uiScale
         }
-        Text {
+        UiText {
             text: "total " + NetUsage.fmt(dir.total, "B")
-            color: Colors.fg
             opacity: 0.55
-            font.family: Colors.fontFamily
             font.pixelSize: 11 * root.uiScale
         }
     }

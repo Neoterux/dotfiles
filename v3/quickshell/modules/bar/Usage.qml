@@ -3,14 +3,14 @@ import QtQuick.Layouts
 import "../../theme"
 import "../drawer"
 
-// CPU, RAM y red en la barra; en grande en el drawer.
+// CPU, RAM y red: numeros en la barra, graficos en el drawer.
 Pill {
     id: root
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
 
-    bg: Colors.bg
     fg: Colors.fg
     interactive: true
 
@@ -18,58 +18,36 @@ Pill {
         return Math.round(v * 100) + "%";
     }
 
-    // En 1920 px el mini grafico de red choca con el reloj: quedan los numeros.
-    readonly property bool roomy: root.panelWindow && root.panelWindow.width / root.uiScale >= 2200
-
     // Ancho fijo para que la barra no salte al cambiar de digitos.
     TextMetrics {
         id: pctMetrics
-        font.family: Colors.fontFamily
-        font.pixelSize: root.fontPixelSize
+        font: pctSample.font
         text: "99%"
     }
 
-    // Inline y no Repeater: el Repeater recrearia los Canvas en cada muestra.
+    UiText {
+        id: pctSample
+        visible: false
+        font.pixelSize: root.fontPixelSize
+    }
+
     component Segment: RowLayout {
         id: seg
         property string icon
-        property color tint
-        property var history: []
-        property Component graph: Sparkline {
-            history: seg.history
-            historyLen: SysUsage.historyLen
-            color: seg.tint
-            lineWidth: Math.max(1, 1.2 * root.uiScale)
-        }
         property real value: 0
-        spacing: 4 * root.uiScale
+        spacing: 5 * root.uiScale
 
-        Text {
+        UiIcon {
             text: seg.icon
-            color: seg.tint
-            font.family: Colors.fontFamily
-            font.pixelSize: root.fontPixelSize
+            color: Colors.fgMuted
+            font.pixelSize: root.iconPixelSize
         }
 
-        Rectangle {
-            implicitWidth: 46 * root.uiScale
-            implicitHeight: 14 * root.uiScale
-            radius: 3 * root.uiScale
-            color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.08)
-
-            Loader {
-                anchors.fill: parent
-                anchors.margins: 1
-                sourceComponent: seg.graph
-            }
-        }
-
-        Text {
+        UiText {
             Layout.preferredWidth: pctMetrics.advanceWidth
             horizontalAlignment: Text.AlignRight
             text: root.pct(seg.value)
             color: root.fg
-            font.family: Colors.fontFamily
             font.pixelSize: root.fontPixelSize
         }
     }
@@ -84,7 +62,6 @@ Pill {
             historyLen: SysUsage.historyLen
             color: card.tint
             lineWidth: 1.6 * root.uiScale
-            fillAlpha: 0.16
         }
         property real value: 0
         property string valueText: root.pct(card.value)
@@ -94,39 +71,34 @@ Pill {
         RowLayout {
             spacing: 8 * root.uiScale
 
-            Text {
+            UiText {
                 text: card.title
-                color: card.tint
-                font.family: Colors.fontFamily
+                color: Colors.fgMuted
                 font.pixelSize: 12 * root.uiScale
-                font.bold: true
+                font.weight: Font.DemiBold
             }
 
-            Text {
+            UiText {
                 text: card.valueText
-                color: Colors.fg
-                font.family: Colors.fontFamily
-                font.pixelSize: 12 * root.uiScale
-                font.bold: true
+                font.pixelSize: 15 * root.uiScale
+                font.weight: Font.DemiBold
             }
 
-            Text {
+            UiText {
                 Layout.fillWidth: true
                 text: card.detail
-                color: Colors.fg
                 opacity: 0.55
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
                 horizontalAlignment: Text.AlignRight
             }
         }
 
-        Rectangle {
+        Squircle {
             Layout.fillWidth: true
-            implicitWidth: 300 * root.uiScale
-            implicitHeight: 56 * root.uiScale
-            radius: 8 * root.uiScale
-            color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.06)
+            implicitWidth: 320 * root.uiScale
+            implicitHeight: 60 * root.uiScale
+            radius: 15 * root.uiScale
+            color: Colors.surface
 
             Loader {
                 anchors.fill: parent
@@ -137,10 +109,7 @@ Pill {
     }
 
     Segment {
-        // nf-fa-microchip
-        icon: "\u{f2db}"
-        tint: Colors.cpu
-        history: SysUsage.cpuHistory
+        icon: "\u{f4bc}"
         value: SysUsage.cpu
     }
 
@@ -149,16 +118,8 @@ Pill {
     }
 
     Segment {
-        // nf-md-memory
-        icon: "\u{f035b}"
-        tint: Colors.memory
+        icon: "\u{efc5}"
         value: SysUsage.mem
-        graph: StackedGraph {
-            history: SysUsage.memPartsHistory
-            historyLen: SysUsage.historyLen
-            tints: Colors.memoryParts
-            ceiling: SysUsage.memTotalGiB
-        }
     }
 
     Item {
@@ -166,23 +127,9 @@ Pill {
         implicitWidth: 4 * root.uiScale
     }
 
-    Rectangle {
-        visible: NetRoute.online && root.roomy
-        implicitWidth: 46 * root.uiScale
-        implicitHeight: 14 * root.uiScale
-        radius: 3 * root.uiScale
-        color: Qt.rgba(Colors.fg.r, Colors.fg.g, Colors.fg.b, 0.08)
-
-        NetGraph {
-            anchors.fill: parent
-            anchors.margins: 1
-            lineWidth: Math.max(1, 1.2 * root.uiScale)
-        }
-    }
-
     ColumnLayout {
         visible: NetRoute.online
-        spacing: 0
+        spacing: -1
 
         NetRate {
             uiScale: root.uiScale
@@ -246,7 +193,7 @@ Pill {
             Card {
                 visible: NetRoute.online
                 Layout.fillWidth: true
-                title: "RED"
+                title: "Red"
                 tint: Colors.netDown
                 valueText: NetUsage.linkMbps > 0 ? (NetUsage.linkUse * 100).toFixed(1) + "% del enlace" : ""
                 graph: NetGraph {
@@ -262,11 +209,9 @@ Pill {
                 uiScale: root.uiScale
             }
 
-            Text {
-                text: "ultimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s" + (NetRoute.online ? " \u00b7 grafico de red hasta " + NetUsage.fmt(NetUsage.ceiling, "B/s") : "")
-                color: Colors.fg
+            UiText {
+                text: "Últimos " + (SysUsage.historyLen * SysUsage.interval / 1000) + "s · cada " + SysUsage.interval / 1000 + "s" + (NetRoute.online ? " \u00b7 gráfico de red hasta " + NetUsage.fmt(NetUsage.ceiling, "B/s") : "")
                 opacity: 0.4
-                font.family: Colors.fontFamily
                 font.pixelSize: 10 * root.uiScale
             }
         }

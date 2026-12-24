@@ -1,25 +1,20 @@
 import QtQuick
 import "../../theme"
 
-// Boton minimal solo-icono para la bandeja de la derecha (red, bluetooth,
-// terminal, procesos, power menu) -- a diferencia de Pill, no tiene
-// fondo de color propio, solo un highlight sutil al pasar el mouse.
+// Boton solo-icono: sin fondo propio, un fondo tenue al pasar el mouse.
 Item {
     id: root
 
     property real uiScale: 1.0
-    property string icon: "\u{f08c7} "
+    property string icon: ""
     property color iconColor: Colors.fg
-    property bool active: false
+    // Apagado: el icono se atenua.
+    property bool active: true
     property real fontScale: 1
 
-    // Mismo alto que Pill (24*uiScale, ver Pill.qml) -- antes era
-    // 26*uiScale, un poco mas grande, lo que hacia que los applets de la
-    // derecha (red, bluetooth, terminal, procesos, power) se vieran mas
-    // grandes que los pills de la izquierda (Workspaces, Volume, etc.)
-    // pese a compartir el mismo alto de barra (30*uiScale, ver shell.qml).
-    implicitWidth: 24 * uiScale
-    implicitHeight: 24 * uiScale
+    property bool engaged: false
+    implicitWidth: 28 * uiScale
+    implicitHeight: 26 * uiScale
 
     // Lo usa el Drawer para abrirse por hover (ver `hoverSource` en
     // drawer/Drawer.qml) -- el mismo contrato que ya exponia Pill.
@@ -30,23 +25,28 @@ Item {
 
     default property alias extraContent: extra.data
 
-    Rectangle {
+    property real pressScale: mouseArea.pressed ? 0.82 : 1
+    Behavior on pressScale { Spring { easing.bezierCurve: Motion.bouncy; duration: 420 } }
+
+    Squircle {
         anchors.fill: parent
-        anchors.margins: 2 * root.uiScale
-        radius: 8 * root.uiScale
-        color: mouseArea.containsMouse ? Qt.lighter(Colors.bg, 2.2) : "transparent"
+        anchors.margins: 1 * root.uiScale
+        visible: color.a > 0
+        scale: root.pressScale
+        color: mouseArea.containsMouse || root.engaged ? Colors.surfaceHover : "transparent"
 
         Behavior on color {
-            ColorAnimation { duration: 100 }
+            ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
     }
 
-    Text {
+    UiIcon {
         anchors.centerIn: parent
+        scale: root.pressScale
         text: root.icon
-        color: root.active ? Colors.accent : root.iconColor
-        font.family: Colors.fontFamily
-        font.pixelSize: 12 * root.uiScale * root.fontScale
+        color: root.iconColor
+        opacity: root.active ? 1 : 0.4
+        font.pixelSize: 15 * root.uiScale * root.fontScale
     }
 
     // Contenedor para el contenido extra de cada instancia (p.ej. el
@@ -56,6 +56,7 @@ Item {
     Item {
         id: extra
         anchors.fill: parent
+        scale: root.pressScale
     }
 
     MouseArea {

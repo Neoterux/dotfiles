@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// Codigo de color del numero de serie (scripts/dualsense-edition.py) -> nombre y paleta del sprite.
+// Codigo de color del numero de serie (scripts/dualsense-edition.c) -> nombre y paleta del sprite.
 // W/s/S carcasa y sombras, T/t touchpad, center = parte del centro (de arriba a abajo), R/d sticks,
 // C/c cruceta, O options, G/g gatillos, P logo, 1-4 botones, V dibujo del touchpad, stripe = franja.
 QtObject {

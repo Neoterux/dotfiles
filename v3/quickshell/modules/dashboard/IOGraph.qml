@@ -12,8 +12,8 @@ ColumnLayout {
     property real uiScale: 1.0
     property var readHistory: []
     property var writeHistory: []
-    property color readColor: Colors.clock
-    property color writeColor: Colors.backlight
+    property color readColor: Colors.diskRead
+    property color writeColor: Colors.diskWrite
 
     Layout.fillWidth: true
     spacing: 6 * root.uiScale
@@ -45,11 +45,9 @@ ColumnLayout {
                 radius: width / 2
                 color: root.readColor
             }
-            Text {
+            UiText {
                 text: "Lectura " + root.fmtRate(root.currentRead)
-                color: Colors.fg
                 opacity: 0.75
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
             }
         }
@@ -62,21 +60,19 @@ ColumnLayout {
                 radius: width / 2
                 color: root.writeColor
             }
-            Text {
+            UiText {
                 text: "Escritura " + root.fmtRate(root.currentWrite)
-                color: Colors.fg
                 opacity: 0.75
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
             }
         }
     }
 
-    Rectangle {
+    Squircle {
         Layout.fillWidth: true
         Layout.preferredHeight: 70 * root.uiScale
-        radius: 10 * root.uiScale
-        color: Qt.darker(Colors.bg, 1.3)
+        radius: 15 * root.uiScale
+        color: Colors.surface
         clip: true
 
         Canvas {

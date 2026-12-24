@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import "../../theme"
 
 // Anillo de progreso circular (Canvas, sin depender de QtQuick.Shapes)
@@ -14,11 +13,10 @@ Item {
     implicitHeight: size * uiScale
 
     property real value: 0 // 0..1
-    property color ringColor: Colors.accent
-    property color trackColor: Qt.darker(Colors.bg, 0.55)
+    property color trackColor: Colors.track
     property string bigText: ""
     property string smallText: ""
-    property real lineWidth: 8 * uiScale
+    property real lineWidth: 7 * uiScale
 
     Canvas {
         id: canvas
@@ -43,25 +41,12 @@ Item {
             ctx.stroke();
 
             if (root.value > 0) {
-                ctx.strokeStyle = root.ringColor;
+                ctx.strokeStyle = Colors.accent;
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, startAngle, endAngle);
                 ctx.stroke();
             }
         }
-    }
-
-    // Brillo sutil detras del anillo, tenido del mismo color -- sin esto
-    // los anillos se leian planos/flotando sobre el fondo del drawer.
-    MultiEffect {
-        anchors.fill: canvas
-        source: canvas
-        z: canvas.z - 1
-        shadowEnabled: true
-        shadowColor: root.ringColor
-        shadowOpacity: 0.55
-        shadowBlur: 0.7
-        blurMax: 24
     }
 
     // NO Behavior en `value` -- medido en vivo (`top` sobre el proceso de
@@ -71,34 +56,27 @@ Item {
     // anillos, cada 2s), y eso solo ya causaba un pico de ~11-13% CPU
     // cada muestra -- el stutter reportado. Con el valor asignado directo
     // (un solo repintado por muestra) el mismo proceso se queda en 0-2%.
-    // El glow (MultiEffect de abajo) NO era el problema: medido solo,
-    // sin esta animacion, es practicamente gratis.
     onValueChanged: canvas.requestPaint()
-    onRingColorChanged: canvas.requestPaint()
     onTrackColorChanged: canvas.requestPaint()
     onLineWidthChanged: canvas.requestPaint()
     Component.onCompleted: canvas.requestPaint()
 
     Column {
         anchors.centerIn: parent
-        spacing: -2
+        spacing: 0
 
-        Text {
+        UiText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.bigText
-            color: Colors.fg
-            font.family: Colors.fontFamily
-            font.pixelSize: 18 * root.uiScale
-            font.bold: true
+            font.pixelSize: 20 * root.uiScale
+            font.weight: Font.DemiBold
         }
 
-        Text {
+        UiText {
             visible: root.smallText !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.smallText
-            color: Colors.fg
             opacity: 0.6
-            font.family: Colors.fontFamily
             font.pixelSize: 11 * root.uiScale
         }
     }

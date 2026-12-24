@@ -24,6 +24,8 @@ ColumnLayout {
     property date viewDate: new Date()
     readonly property date today: new Date()
     property var days: buildDays()
+    property bool ready: false
+    Component.onCompleted: ready = true
 
     function dayKey(d) {
         return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
@@ -33,6 +35,7 @@ ColumnLayout {
         const d = new Date(viewDate);
         d.setDate(1);
         d.setMonth(d.getMonth() + delta);
+        gridHolder.direction = delta;
         viewDate = d;
     }
 
@@ -63,17 +66,16 @@ ColumnLayout {
 
     onViewDateChanged: {
         days = buildDays();
-        monthTransition.restart();
+        if (ready)
+            monthTransition.restart();
     }
 
     RowLayout {
         Layout.fillWidth: true
 
-        Text {
-            text: "" // nf-fa-chevron_left
-            color: Colors.fg
-            font.family: Colors.fontFamily
-            font.pixelSize: 15 * root.uiScale
+        UiIcon {
+            text: "\u{f0141}"
+            font.pixelSize: 20 * root.uiScale
 
             MouseArea {
                 anchors.fill: parent
@@ -83,21 +85,17 @@ ColumnLayout {
             }
         }
 
-        Text {
+        UiText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             text: root.cap1(root.viewDate.toLocaleDateString(Qt.locale("es_ES"), "MMMM yyyy"))
-            color: Colors.fg
-            font.family: Colors.fontFamily
             font.pixelSize: 14 * root.uiScale
-            font.bold: true
+            font.weight: Font.DemiBold
         }
 
-        Text {
-            text: "" // nf-fa-chevron_right
-            color: Colors.fg
-            font.family: Colors.fontFamily
-            font.pixelSize: 15 * root.uiScale
+        UiIcon {
+            text: "\u{f0142}"
+            font.pixelSize: 20 * root.uiScale
 
             MouseArea {
                 anchors.fill: parent
@@ -114,38 +112,39 @@ ColumnLayout {
         implicitWidth: grid.implicitWidth
         implicitHeight: grid.implicitHeight
 
+        property real slide: 0
+        property int direction: 1
+
         SequentialAnimation {
             id: monthTransition
-            NumberAnimation { target: grid; property: "opacity"; to: 0; duration: 70 }
-            PropertyAction { target: grid; property: "opacity"; value: 0 }
-            NumberAnimation { target: grid; property: "opacity"; to: 1; duration: 110; easing.type: Easing.OutCubic }
+            PropertyAction { target: gridHolder; property: "slide"; value: 1 }
+            Spring { target: gridHolder; property: "slide"; to: 0; easing.bezierCurve: Motion.smooth; duration: 380 }
         }
 
         GridLayout {
             id: grid
             columns: 7
-            rowSpacing: 6 * root.uiScale
-            columnSpacing: 2 * root.uiScale
-            anchors.horizontalCenter: parent.horizontalCenter
+            rowSpacing: 3 * root.uiScale
+            columnSpacing: 4 * root.uiScale
+            x: (parent.width - width) / 2 + gridHolder.slide * gridHolder.direction * 34 * root.uiScale
+            opacity: 1 - gridHolder.slide
 
             Repeater {
                 model: ["D", "L", "M", "M", "J", "V", "S"]
-                delegate: Text {
+                delegate: UiText {
                     required property string modelData
                     Layout.preferredWidth: 28 * root.uiScale
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
-                    color: Colors.fg
                     opacity: 0.5
-                    font.family: Colors.fontFamily
                     font.pixelSize: 12 * root.uiScale
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
             }
 
             Repeater {
                 model: root.days
-                delegate: Rectangle {
+                delegate: Squircle {
                     id: cell
                     required property var modelData
 
@@ -154,20 +153,18 @@ ColumnLayout {
 
                     Layout.preferredWidth: 28 * root.uiScale
                     Layout.preferredHeight: 28 * root.uiScale
-                    radius: width / 2
-                    color: isToday ? Colors.accent : (cellArea.containsMouse ? Qt.darker(Colors.bg, 0.7) : "transparent")
+                    color: isToday ? Colors.accent : (cellArea.containsMouse ? Colors.surfaceHover : "transparent")
 
                     Behavior on color {
                         ColorAnimation { duration: 100 }
                     }
 
-                    Text {
+                    UiText {
                         anchors.centerIn: parent
                         text: cell.modelData.getDate()
-                        color: cell.isToday ? Colors.textDark : (cell.inMonth ? Colors.fg : Qt.darker(Colors.fg, 2.2))
-                        font.family: Colors.fontFamily
+                        color: cell.isToday ? Colors.textDark : (cell.inMonth ? Colors.fg : Colors.fgFaint)
                         font.pixelSize: 12 * root.uiScale
-                        font.bold: cell.isToday
+                        font.weight: cell.isToday ? Font.DemiBold : Font.Normal
                     }
 
                     // Punto chico si el dia tiene algun evento externo
@@ -194,20 +191,22 @@ ColumnLayout {
         }
     }
 
-    Text {
+    UiText {
         Layout.alignment: Qt.AlignHCenter
-        text: "hoy"
+        text: "Volver a hoy"
         color: Colors.accent
-        font.family: Colors.fontFamily
-        font.pixelSize: 11 * root.uiScale
-        font.underline: true
+        font.pixelSize: 11.5 * root.uiScale
+        font.weight: Font.DemiBold
         visible: root.viewDate.getMonth() !== root.today.getMonth() || root.viewDate.getFullYear() !== root.today.getFullYear()
 
         MouseArea {
             anchors.fill: parent
             anchors.margins: -6
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.viewDate = new Date()
+            onClicked: {
+                gridHolder.direction = root.viewDate > root.today ? -1 : 1;
+                root.viewDate = new Date();
+            }
         }
     }
 }

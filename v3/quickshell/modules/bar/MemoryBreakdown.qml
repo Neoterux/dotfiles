@@ -22,7 +22,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 8 * root.uiScale
         radius: 3 * root.uiScale
-        color: Qt.darker(Colors.bg, 1.4)
+        color: Colors.track
 
         Row {
             Repeater {
@@ -61,38 +61,30 @@ ColumnLayout {
                     radius: width / 2
                     color: root.tints[entry.index]
                 }
-                Text {
+                UiText {
                     Layout.fillWidth: true
                     text: root.names[entry.index]
-                    color: Colors.fg
-                    font.family: Colors.fontFamily
                     font.pixelSize: 11 * root.uiScale
                 }
-                Text {
+                UiText {
                     text: root.fmt(root.parts[entry.index])
-                    color: Colors.fg
                     opacity: 0.7
-                    font.family: Colors.fontFamily
                     font.pixelSize: 11 * root.uiScale
                 }
             }
         }
     }
 
-    Text {
+    UiText {
         visible: SysUsage.zramDataGiB > 0
         text: "RAM física: " + root.fmt(SysUsage.memPhysicalGiB) + " (" + Math.round(SysUsage.memPhysicalGiB / SysUsage.memTotalGiB * 100) + "%) · swap: " + root.fmt(SysUsage.zramDataGiB) + " en " + root.fmt(SysUsage.zramPoolGiB)
-        color: Colors.fg
         opacity: 0.55
-        font.family: Colors.fontFamily
         font.pixelSize: 10 * root.uiScale
     }
 
-    Text {
+    UiText {
         text: "Caché de disco y GPU (liberable): " + root.fmt(SysUsage.memCacheGiB)
-        color: Colors.fg
         opacity: 0.55
-        font.family: Colors.fontFamily
         font.pixelSize: 10 * root.uiScale
     }
 }

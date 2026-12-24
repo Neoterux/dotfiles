@@ -9,8 +9,8 @@ Pill {
 
     required property var panelWindow
     property bool expanded: false
+    engaged: root.expanded
 
-    bg: Colors.bg
     fg: Colors.fg
     interactive: true
     visible: DualSenses.pads.length > 0
@@ -38,10 +38,16 @@ Pill {
                 edition: DualSenses.edition(entry.modelData)
             }
 
-            Text {
-                text: (entry.charging ? "\u{f0e7} " : "") + Math.round(entry.modelData.percentage * 100) + "%" // nf-fa-bolt
+            UiIcon {
+                visible: entry.charging
+                text: "\u{f140b}"
+                color: Colors.statusUp
+                font.pixelSize: root.fontPixelSize
+            }
+
+            UiText {
+                text: Math.round(entry.modelData.percentage * 100) + "%"
                 color: entry.charging ? Colors.statusUp : entry.modelData.percentage <= 0.15 ? Colors.statusDown : Colors.fg
-                font.family: Colors.fontFamily
                 font.pixelSize: root.fontPixelSize
             }
         }
@@ -94,21 +100,17 @@ Pill {
                         }
                     }
 
-                    Text {
+                    UiText {
                         Layout.alignment: Qt.AlignHCenter
                         text: pad.edition.name || "DualSense"
-                        color: Colors.fg
-                        font.family: Colors.fontFamily
                         font.pixelSize: 13 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
 
-                    Text {
+                    UiText {
                         Layout.alignment: Qt.AlignHCenter
                         text: (card.player > 0 ? "Jugador " + card.player + " \u00b7 " : "") + pad.percent + "% \u00b7 " + DualSenses.stateText(card.modelData) + " \u00b7 " + (card.detail.wireless ? "Bluetooth" : "USB")
-                        color: Colors.fg
                         opacity: 0.6
-                        font.family: Colors.fontFamily
                         font.pixelSize: 11 * root.uiScale
                     }
                 }

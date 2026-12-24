@@ -26,7 +26,7 @@ IconButton {
     // el item queda como un hueco clickeable invisible. El status del
     // Image NO sirve para detectarlo -- ver TrayIcons.qml, que es quien
     // sabe cuando una URL de icono es realmente usable.
-    icon: root.iconUsable ? "" : "" // nf-fa-circle_o
+    icon: root.iconUsable ? "" : "\u{f043d}"
 
     // `trayItem.icon` ya es una URL lista para usar -- pasarla por
     // Quickshell.iconPath() devuelve vacio y el icono no se dibuja.

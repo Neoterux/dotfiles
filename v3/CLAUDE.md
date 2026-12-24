@@ -51,12 +51,16 @@ IPC. The shell is a live product, not a one-off script: prioritize —
    - 2026-12-22, median of 3 launches with 3 bars: 79 -> 51 MB anon RSS.
      `narenas:1,tcache:false`, zero decay and `thp:never` gave ~20 MB;
      replacing the workspace glow `ShaderEffect` with a pre-rendered
-     `shaders/glow.png` (`bake-glow.py`) gave ~8 MB, because every visible
+     `shaders/glow.png` (gone since the redesign) gave ~8 MB, because every visible
      custom shader is compiled once per window. An empty 3-window config
      is ~30 MB. No gain: `NativeTextRendering`, smaller atlas,
      `QV4_FORCE_INTERPRETER`, `gc()`, `clip`. `QSG_RHI_BACKEND=vulkan`
      lowers anon but adds ~80 MB of GTT, which is also system RAM.
      After opening every drawer once it settles at ~67 MB (was ~94).
+   - 2026-12-23 redesign, one bar, side by side: 43 MB at launch as before,
+     47 instead of 53 MB after opening 4 drawers (no shader in the Drawer).
+     Squircles (one shader for everything) added 1 MB.
+     Each hot reload leaves some MB behind until the shell restarts.
    - RAM accounting (`SysUsage.qml`): `GPUReclaim` in /proc/meminfo is
      TTM's pool of free pages. The kernel takes it back under pressure but
      `MemAvailable` (and so `free`) counts it as used, so it is added to
@@ -64,7 +68,7 @@ IPC. The shell is a live product, not a one-off script: prioritize —
      percentage count that data at its uncompressed size (as "Programas"),
      so they read higher than `free`/`htop` and can exceed MemTotal (the
      percentage is capped at 100). `memPhysicalGiB`, shown in the drawer,
-     is the number those tools report. Both graphs (bar and drawer) go
+     is the number those tools report. The graph in the drawer goes
      from 0 to MemTotal so their height matches the percentage.
    - Things that live in a hidden window still cost: drawer contents are
      built on open and destroyed `Drawer.retainMs` (20s) after closing,
@@ -80,17 +84,26 @@ IPC. The shell is a live product, not a one-off script: prioritize —
 quickshell/
   shell.qml                 entrypoint: one PanelWindow per Quickshell.screens,
                              owns the per-monitor uiScale table
-  theme/Colors.qml           pragma Singleton gruvbox palette — Colors.accent, etc.
+  theme/Colors.qml           pragma Singleton, palette "Brasa": warm near-black, yellow = active,
+                             red = alerts and brand marks. Flat colours only, no gradients
+  theme/UiText.qml, UiIcon.qml  every Text goes through these: Adwaita Sans with tabular
+                             numbers for text, JetBrainsMono Nerd Font only for icons
+  theme/Squircle.qml         continuous corners: use it instead of Rectangle for any radius >= 12
+  theme/Motion.qml, Spring.qml  spring curves; SlidingPill.qml is the one highlight that slides
+                             between items (workspaces, dashboard tabs)
   modules/
     bar/                     the bar itself + every left/right module
-      Bar.qml                 left/center/right layout, full-width, no border
+      Bar.qml                 floating islands: left, clock, right. `spare` is the free room next
+                               to the clock; the extra temps drop out when it runs short
+      Island.qml              the floating capsule; modules inside it have no background
       Pill.qml, IconButton.qml  the two reusable building blocks every module wraps
-      Slider.qml
+      Slider.qml, Toggle.qml, ActionChip.qml
       Launcher.qml, Backlight.qml, Volume.qml, Workspaces.qml
       WorkspaceLayout.qml     layout de tiling del workspace activo (ver abajo)
       NetworkStatus.qml, BluetoothButton.qml, Terminal.qml, Processes.qml
       PowerMenu.qml, PowerMenuButton.qml
-      Clock.qml               centered, hover-opens the Dashboard drawer
+      Clock.qml               centered, hover-opens the Dashboard drawer; shows the song title
+                               (MPRIS) next to the time only while something plays
       Temps.qml               temps on the bar (CPU, GPU edge/hotspot, VRAM, each NVMe)
                                + hover drawer with every hwmon sensor
       TempSensors.qml         pragma Singleton: discovers /sys/class/hwmon once,
@@ -100,10 +113,9 @@ quickshell/
                                LEDs and BT/USB read from sysfs on connect and when the drawer opens
       DualSenseSprite.qml     pixel art: one letter per pixel, `compact` is the bar version
       DualSenseEditions.qml   pragma Singleton: edition code -> name and sprite palette. The code comes
-                               from scripts/dualsense-edition.py (serial number over hidraw, asked once
+                               from scripts/dualsense-edition.c (serial number over hidraw, asked once
                                per pad, cached in ~/.local/state/quickshell-dualsense.json)
-      Usage.qml               CPU + RAM + network on the bar, bigger graphs in its drawer
-                               (the network mini graph only on bars >= 2200 px wide)
+      Usage.qml               CPU + RAM + network: only numbers on the bar, graphs in its drawer
       SysUsage.qml            pragma Singleton: /proc/stat + /proc/meminfo, 90s history,
                                and the shared 2s tick (`ticked`) other pollers ride on
       NetRoute.qml            pragma Singleton: default route from /proc/net/route
@@ -114,11 +126,15 @@ quickshell/
     tray/                    SystemTrayRow.qml + TrayItem.qml (StatusNotifierItem/SNI)
     drawer/Drawer.qml        the ONE shared dropdown/popup component (see below)
     dashboard/               content shown inside Clock's drawer, tabbed
-      Dashboard.qml            tab bar + Loader switching between the 4 tabs
-      DashboardTab.qml, Calendar.qml
+      Dashboard.qml            icon tabs + Loader; only the current tab shows its name
+      DashboardTab.qml         main view: Calendar.qml + DiskUsageSection.qml (own `df`, 30s).
+                               Only what the user actually uses; events show if configured
       MediaTab.qml, PerformanceTab.qml, RingGauge.qml, WorkspacesTab.qml
-    launcher/                AppLauncher.qml (search+grid) + LauncherPanel.qml (its window)
-  shaders/                   fragment shaders (.frag) + su .qsb compilado
+    launcher/                Spotlight style, centered: AppLauncher.qml (search + short list) +
+                             LauncherPanel.qml (its window, fixed height: Hyprland animates resizes)
+    osd/VolumeOsd.qml        volume popup on the focused monitor; reacts to PipeWire, so it shows for
+                             any change (keys, apps) except while a volume drawer is open (OsdState)
+  shaders/                   squircle.frag and burn.frag are the ones in use; fragment shaders (.frag) + su .qsb compilado
     bake.sh                    recompila todos los .frag -> .qsb
 ```
 
@@ -145,8 +161,8 @@ end-to-end.
 
 The shared dropdown used by Clock, Volume, BluetoothButton, PowerMenu.
 It's a `PopupWindow` anchored to the item that opens it (`anchorItem`),
-sized to its content, glass background (`Colors.bgTranslucent` + Hyprland
-compositor blur, see below) + shadow + open/scale animation.
+sized to its content: a floating rounded card in `Colors.glass` (+ Hyprland
+compositor blur) with a 1px neutral outline.
 
 Its content is a `default property Component`: whatever a module declares
 inside `Drawer { }` is wrapped in a Component and only instantiated while
@@ -156,30 +172,33 @@ child, and ids inside the content are not reachable from the module (the
 volume slider reports `pressed` through a property on the module for
 `hoverHold`).
 
-**La tarjeta ya NO es un `Rectangle`: la dibuja un fragment shader**
-(`shaders/drawer_card.frag`, ver la seccion Shaders). Redondeada abajo y
-con **contracurva** arriba — dos filetes concavos que la abren hacia los
-costados hasta fundirla con la barra.
+La tarjeta es un `Squircle`, separada 8px de la isla. La separacion
+(`topGap`) va adentro de la superficie del popup, por dos motivos:
+`anchor.margins` no se aplica, y asi el mouse cruza de la barra a la
+tarjeta sin salir del popup.
 
-Esto revierte una decision vieja de este archivo. La version anterior
-decia que la contracurva estaba descartada y que no se reintentara: los
-intentos de entonces la armaban componiendo `Rectangle`/`Canvas`, y por
-ahi no sale, porque unir un cuerpo convexo con dos recortes concavos no
-es componer formas sino operar sobre distancias con signo (`min` para la
-union, `max` para la interseccion). Es lo mismo que hace el plugin C++ de
-caelestia, y en QML se puede desde que existe `ShaderEffect`. Lo unico
-que faltaba era la herramienta, no la idea.
+Se abre creciendo desde el boton (`placeX` predice donde la pone el
+compositor). Si el contenido cambia de tamaño, se anima la tarjeta y no la
+superficie: esta crece de entrada y se achica al final (`hold`/`settle`),
+porque redimensionar un popup en cada frame va a los saltos.
 
-Dos consecuencias de geometria que hay que respetar al tocarlo:
+Hasta el 2026-12-23 la barra iba a todo lo ancho y el drawer se fundia con
+ella con shaders SDF (`drawer_card`, `bar_edge`, `DrawerLink`). Si se
+quiere volver a eso, esta en git: `git log -- v3/quickshell/shaders`.
 
-- El popup arranca **a ras del borde de abajo de la barra**, no debajo
-  del pill que lo abre (que flota unos px mas arriba). `anchor.margins.top`
-  se calcula con `anchorItem.mapToItem(null, 0, height)` contra el alto de
-  la `panelWindow`. Si el popup queda separado, la contracurva no toca
-  nada y el efecto no se lee.
-- El popup es `wing` px mas ancho de cada lado que su contenido: ese
-  margen es area de los filetes. `inner` lleva `leftMargin`/`rightMargin`
-  = `pad + wing` para no meter contenido ahi.
+### Esquinas y movimiento
+
+- **Esquinas continuas** (superelipse, potencia 4 como `rounding_power` en
+  Hyprland; 2.8 cuando la esquina ocupa toda la altura). A igual numero se
+  ven menos redondas que un circulo: 36 aca equivale a ~22. Las de adentro
+  siguen a las de afuera: radio = el de afuera menos el margen.
+- Circulos de verdad (puntos, perillas, barras de progreso) siguen siendo
+  `Rectangle`. `strokeWidth: 0.5` es una linea de 1px a media intensidad.
+- **No usar `SpringAnimation`**: avanza de a 16 ms, o sea 60 Hz, en
+  monitores de 144/180. `Spring {}` es una `NumberAnimation` con la curva
+  de un resorte en bezier: `smooth` no se pasa (tamaños), `spring` ~2%,
+  `bouncy` ~7% (botones).
+- Colores planos, sin degradados. Nada se anima en reposo.
 
 ### Shaders (`shaders/`)
 
@@ -203,22 +222,14 @@ Los que hay y donde se usan:
 
 | shader | lo usa | anima en reposo |
 |---|---|---|
-| `drawer_card.frag` | `drawer/Drawer.qml` (contracurva + contorno) | no |
-| `bar_edge.frag` | `bar/Bar.qml` (la otra mitad del contorno) | no |
-| `glow.frag` | `bar/Workspaces.qml` (workspace enfocado) | no |
-| `dissolve.frag` | `notifications/NotificationToast.qml` (entrada) | no, ~380ms |
-| `bar_sheen.frag` | `bar/Bar.qml` (aurora del fondo) | **si** — apagada por defecto (`Sheen.enabled: false`) |
+| `squircle.frag` | `theme/Squircle.qml` (toda la barra) | no |
+| `burn.frag` | `notifications/NotificationToast.qml` (salida: brasas y cenizas) | no, 750ms |
 
 **Regla de costo**: la barra vive prendida, asi que un shader con
-uniforms constantes es gratis (QtQuick no repinta si nada cambia) y uno
-animado no. `bar_sheen` es el unico que anima solo, lo mueve un `Timer` a
-~15fps a proposito (una `NumberAnimation` repinta a la tasa del monitor)
-y se apaga entero con `Bar.sheenEnabled: false`. **Hoy esta apagada en
-`theme/Sheen.qml`** (`enabled: false`): medida en vivo costaba ~2.3% de
-un core en quickshell + ~1.2% en Hyprland, contra ~0.4% de la barra
-entera sin ella. Ademas, un hot-reload la deja congelada aunque diga
-`true`; para verla animar de nuevo hay que reiniciar quickshell. Cualquier shader nuevo
-que quiera animar en reposo tiene que justificarse igual.
+uniforms constantes no repinta, pero cada uno se compila una vez por
+ventana (~2.6 MB por monitor). Uno que anime en reposo ademas gasta CPU
+todo el tiempo: la vieja aurora costaba ~2.3% de un core contra ~0.4% de
+la barra entera.
 
 Gotchas propios de esto:
 
@@ -233,35 +244,17 @@ Gotchas propios de esto:
   pegada al filo de abajo del ANCLA. Como el pill flota unos px arriba
   del filo de la barra, el drawer terminaba montado sobre los ultimos px
   de la barra y su contracurva arrancaba ahi -- por eso los dos contornos
-  se veian corridos. Se compensa puertas adentro (`Drawer.barOverlap`
+  se veian corridos. Se compensa puertas adentro (`Drawer.topGap`
   corre la tarjeta hacia abajo dentro de su propia superficie). Misma
   familia que la nota vieja de margenes negativos: los margenes de
   PopupWindow no son de fiar, medir siempre en pantalla.
-- **Dos trazos que se encuentran en una juntura tienen que estar los dos
-  del mismo lado del borde.** El contorno del drawer estaba centrado en
-  `d = 0` (mitad adentro, mitad afuera) y el de la barra vivia entero
-  dentro de su superficie: en el empalme se pisaban medio pixel corridos
-  y quedaba un escaloncito. Los dos hacia adentro y con la MISMA rampa de
-  antialias (1.0 px en los dos shaders) y el empalme cierra.
-- **`min()` de dos SDF miente sobre las junturas internas.** Es exacto
-  para el exterior de la union, pero sobre la costura donde se tocan dos
-  piezas devuelve ~0 aunque el punto este bien adentro. Si el contorno se
-  dibuja como banda alrededor de `d = 0`, esa costura se enciende y
-  aparece un trazo que no corresponde a ningun borde real -- en
-  `drawer_card.frag` era una linea vertical de mas, paralela al arco,
-  justo donde el filete se encuentra con el cuerpo. La solucion no es
-  tocar la banda sino **superponer las piezas**: se estira la caja del
-  filete hacia adentro del cuerpo, y como esa area ya estaba dentro del
-  cuerpo la silueta no cambia, pero la costura queda enterrada donde los
-  dos SDF son bien negativos. (Hacia abajo NO se puede estirar: ahi el
-  disco deja de tapar y salen pinches fuera de la silueta.)
 - **Para animar la SALIDA de algo que vive en un modelo, el id tiene que
   quedarse en el modelo hasta que la animacion termine.** El `Repeater`
   destruye el delegate en el mismo instante en que el elemento sale del
   modelo, asi que "sacarlo y despues animar" no existe: ya no hay nada
   que animar, desaparece de un frame al otro. El patron que si funciona
   es una lista aparte de "salientes" (`NotificationState.exitingIds`): el
-  timer de expiracion MARCA, el delegate ve la marca y se disuelve, y
+  timer de expiracion MARCA, el delegate ve la marca y se quema, y
   recien al terminar avisa (`exited`) para que el id salga del modelo de
   verdad (`finishPopup`). Ojo con el que se cae por el tope de toasts
   mientras estaba saliendo: su delegate ya no existe y nunca va a avisar,
@@ -281,8 +274,7 @@ Gotchas propios de esto:
 - **Una caida `exp()` no llega a cero nunca**, asi que un halo se corta
   con un escalon visible justo en el borde del item (se veia como un
   recuadro claro alrededor del workspace activo). Hay que multiplicarla
-  por una ventana que la apague antes del limite — ver el par
-  `spread`/`cutoff` en `glow.frag`.
+  por una ventana que la apague antes del limite.
 - **Los colores de QML llegan premultiplicados** al uniform `vec4`, asi
   que la salida se arma como `color * alpha` y no `vec4(color.rgb, alpha)`.
 - El `vec2 size` en px se pasa como `property vector2d size:
@@ -301,54 +293,6 @@ Gotchas propios de esto:
     capa quedaba para siempre en Uncompiled) aunque el componente real
     anda bien. Si algo no se ve en un mock, verificalo instanciando el
     componente de verdad antes de salir a buscar el bug en el shader.
-
-### El contorno que une barra y drawer
-
-Con un drawer abierto, barra y drawer comparten un unico contorno: entra
-por el filo de abajo de la barra, baja por la contracurva, rodea el
-drawer y vuelve a salir a la barra del otro lado. Es lo que hace que la
-contracurva se VEA -- con 16px y sin linea que la recorriera, la curva no
-se leia contra el fondo translucido (por eso ahora `wing` es 26 *y* hay
-contorno: una cosa sin la otra no alcanzaba).
-
-Son **dos superficies Wayland distintas** (layer-shell y xdg-popup), asi
-que el contorno son dos mitades dibujadas por dos shaders que se
-encuentran en la juntura. Lo que las mantiene alineadas:
-
-- **La barra tiene que saber donde cayo el popup, y `PopupWindow` no lo
-  dice**: `x`/`y` dan `undefined` y `anchor.rect` viene en cero
-  (verificado). Hay que predecirlo. La regla del compositor, medida en
-  pantalla con un popup magenta (ancla en x=1600 w=24, popup de 380 ->
-  ocupo 1422..1801), es **centrado en el ancla y despues acotado a la
-  pantalla** por `PopupAdjustment.Slide`. Eso es `Drawer.predictedX`.
-  Es a ciegas: si alguna vez el compositor lo ubica distinto, el contorno
-  se desalinea y no hay forma de que el shell se entere.
-- **La geometria viaja por `drawer/DrawerLink.qml`** (singleton), porque
-  las dos puntas estan en ramas distintas del arbol: el Drawer lo crea
-  cada modulo bien adentro, y quien dibuja la otra mitad es `Bar.qml`,
-  arriba de todo. `DrawerLink.window` desempata entre monitores.
-- **El drawer se abre desenrollandose hacia abajo, no escalando.** No es
-  solo estetica: con `scale` el ancho renderizado no coincide con el
-  logico, asi que el hueco de la barra bailaba durante toda la animacion.
-  Desenrollando (`reveal` mueve el alto de la tarjeta), el ancho es
-  constante desde el primer frame.
-- **La aurora de la barra sigue adentro del drawer.** Sin eso el drawer
-  es un plano liso pegado a una barra teñida y se lee como un recorte
-  aunque el contorno sea continuo. `drawer_card.frag` evalua la MISMA
-  onda que `bar_sheen.frag` en la MISMA coordenada absoluta (por eso le
-  llegan `sheenOriginX` y el ancho de la barra) y arranca en el valor con
-  el que la barra termina su gradiente vertical, disolviendose hacia
-  abajo. El tiempo sale de `theme/Sheen.qml`, singleton justamente para
-  que las dos superficies no lleven contadores distintos. Medido en la
-  juntura: ultima fila de la barra y primera del drawer dan el mismo RGB.
-- **El filo de arriba de la tarjeta no se puede enmascarar, hay que
-  cortarlo.** La forma se dibuja `overlap` px MAS ARRIBA del item y el
-  item la corta, asi adentro de lo que se ve no hay borde superior que
-  contornear. Apagar la banda con una mascara "y < k" no sirve: cerca de
-  la juntura el arco del filete es casi horizontal, y cualquier mascara
-  asi se come ~10px de arco y abre un agujero justo en el empalme. Como
-  el corte deja la tarjeta un poco mas angosta arriba que el popup,
-  `Drawer.topInset` calcula cuanto, y la barra cierra su hueco ahi.
 
 ### Real gotchas (not obvious from reading the code cold)
 
@@ -646,6 +590,18 @@ drawer glass/translucent (they're all the same layer-shell namespace, so
 one rule covers all of them). If a new top-level Quickshell surface is
 added with a different namespace, it needs its own rule or an adjustment
 to the match pattern.
+
+**One glass for everything**: `Colors.glass`, `rofi/theme.rasi` and
+`wofi/style.css` share the same background (`#141010` at 0.50). It stays
+readable over a white window because `lookandfeel/init.lua` darkens the blur
+(`brightness = 0.7`); if one goes up, the other has to go up too. wofi also
+needs the last block of `gtk-3.0/gtk.css`: GTK loads that file with priority
+800 and wofi loads its own style with 600, so the GTK colours would win.
+
+**Testing rofi/wofi/hyprlock without touching the session**: run a second
+Hyprland inside a window with its own `XDG_RUNTIME_DIR` (short path, sockets
+have a length limit), `HYPRLAND_NO_SD_VARS=1` and `HYPRLAND_NO_SD_TARGET=1`,
+and start the program in there. Never run hyprlock in the real session to look at it.
 
 ## Per-machine profiles
 

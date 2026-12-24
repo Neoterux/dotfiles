@@ -166,15 +166,15 @@ QtObject {
     function iconFor(kind) {
         switch (kind) {
         case "cpu":
-            return "\u{f2db}"; // nf-fa-microchip
+            return "\u{f4bc}";
         case "gpu":
-            return "\u{f08ae}"; // nf-md-expansion_card
+            return "\u{f08ae}";
         case "vram":
-            return "\u{f035b}"; // nf-md-memory
+            return "\u{efc5}";
         case "nvme":
-            return "\u{f02ca}"; // nf-md-harddisk
+            return "\u{f02ca}";
         }
-        return "\u{f2c9}"; // nf-fa-thermometer_half
+        return "\u{f050f}";
     }
 
     function tintFor(kind) {
@@ -186,7 +186,7 @@ QtObject {
         case "vram":
             return Colors.memory;
         case "nvme":
-            return Colors.backlight;
+            return Colors.diskWrite;
         }
         return Colors.fg;
     }

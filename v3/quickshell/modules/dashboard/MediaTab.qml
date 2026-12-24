@@ -29,21 +29,17 @@ Item {
         visible: !root.player
         spacing: 10 * root.uiScale
 
-        Text {
+        UiIcon {
             Layout.alignment: Qt.AlignHCenter
-            text: "\u{f001}" // nf-fa-music
-            color: Colors.fg
+            text: "\u{f0387}"
             opacity: 0.4
-            font.family: Colors.fontFamily
-            font.pixelSize: 26 * root.uiScale
+            font.pixelSize: 34 * root.uiScale
         }
 
-        Text {
+        UiText {
             Layout.alignment: Qt.AlignHCenter
-            text: "nada sonando"
-            color: Colors.fg
+            text: "Nada sonando"
             opacity: 0.5
-            font.family: Colors.fontFamily
             font.pixelSize: 13 * root.uiScale
         }
     }
@@ -51,13 +47,11 @@ Item {
     // Tarjeta con tinte del acento, mismo criterio visual que MetricCard
     // (Performance) y los drawers de red/bluetooth -- consistencia con el
     // resto del dashboard en vez de controles sueltos flotando.
-    Rectangle {
+    Squircle {
         anchors.fill: parent
         visible: !!root.player
-        radius: 18 * root.uiScale
-        color: Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.08)
-        border.width: 1
-        border.color: Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.22)
+        radius: 24 * root.uiScale
+        color: Colors.surface
 
         ColumnLayout {
             anchors.fill: parent
@@ -68,11 +62,11 @@ Item {
                 Layout.fillWidth: true
                 spacing: 14 * root.uiScale
 
-                Rectangle {
+                Squircle {
                     Layout.preferredWidth: 68 * root.uiScale
                     Layout.preferredHeight: 68 * root.uiScale
-                    radius: 14 * root.uiScale
-                    color: Qt.darker(Colors.bg, 0.55)
+                    radius: 18 * root.uiScale
+                    color: Colors.surface
                     clip: true
 
                     Image {
@@ -83,13 +77,11 @@ Item {
                         visible: status === Image.Ready
                     }
 
-                    Text {
+                    UiIcon {
                         anchors.centerIn: parent
                         visible: !root.player || root.player.trackArtUrl === ""
-                        text: "\u{f001}" // nf-fa-music
-                        color: Colors.fg
+                        text: "\u{f0387}"
                         opacity: 0.4
-                        font.family: Colors.fontFamily
                         font.pixelSize: 22 * root.uiScale
                     }
                 }
@@ -98,34 +90,29 @@ Item {
                     Layout.fillWidth: true
                     spacing: 3 * root.uiScale
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.player ? root.player.trackTitle : ""
-                        color: Colors.fg
-                        font.family: Colors.fontFamily
                         font.pixelSize: 15 * root.uiScale
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.player ? root.player.trackArtist : ""
                         color: Colors.accent
-                        font.family: Colors.fontFamily
                         font.pixelSize: 12 * root.uiScale
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.player ? root.player.trackAlbum : ""
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 11 * root.uiScale
                         elide: Text.ElideRight
                     }
@@ -140,7 +127,7 @@ Item {
                     Layout.fillWidth: true
                     height: 5 * root.uiScale
                     radius: height / 2
-                    color: Qt.darker(Colors.bg, 0.55)
+                    color: Colors.surface
 
                     Rectangle {
                         readonly property real frac: (root.player && root.player.length > 0) ? Math.max(0, Math.min(1, root.player.position / root.player.length)) : 0
@@ -154,11 +141,9 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
 
-                    Text {
+                    UiText {
                         text: root.player ? root.fmtTime(root.player.position) : "0:00"
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 10 * root.uiScale
                     }
 
@@ -166,11 +151,9 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    Text {
+                    UiText {
                         text: root.player ? root.fmtTime(root.player.length) : "0:00"
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 10 * root.uiScale
                     }
                 }
@@ -187,20 +170,18 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: width / 2
-                        color: prevArea.containsMouse ? Qt.lighter(Colors.bg, 1.8) : "transparent"
+                        color: prevArea.containsMouse ? Colors.surfaceHover : "transparent"
 
                         Behavior on color {
                             ColorAnimation { duration: 100 }
                         }
                     }
 
-                    Text {
+                    UiIcon {
                         anchors.centerIn: parent
-                        text: "\u{f048}" // nf-fa-step_backward
-                        color: Colors.fg
+                        text: "\u{f04ae}"
                         opacity: root.player && root.player.canGoPrevious ? 1 : 0.3
-                        font.family: Colors.fontFamily
-                        font.pixelSize: 14 * root.uiScale
+                        font.pixelSize: 21 * root.uiScale
                     }
 
                     MouseArea {
@@ -227,12 +208,11 @@ Item {
                         }
                     }
 
-                    Text {
+                    UiIcon {
                         anchors.centerIn: parent
-                        text: (root.player && root.player.isPlaying) ? "\u{f04c}" : "\u{f04b}" // nf-fa-pause / nf-fa-play
+                        text: (root.player && root.player.isPlaying) ? "\u{f03e4}" : "\u{f040a}"
                         color: Colors.textDark
-                        font.family: Colors.fontFamily
-                        font.pixelSize: 17 * root.uiScale
+                        font.pixelSize: 25 * root.uiScale
                     }
 
                     MouseArea {
@@ -252,20 +232,18 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: width / 2
-                        color: nextArea.containsMouse ? Qt.lighter(Colors.bg, 1.8) : "transparent"
+                        color: nextArea.containsMouse ? Colors.surfaceHover : "transparent"
 
                         Behavior on color {
                             ColorAnimation { duration: 100 }
                         }
                     }
 
-                    Text {
+                    UiIcon {
                         anchors.centerIn: parent
-                        text: "\u{f051}" // nf-fa-step_forward
-                        color: Colors.fg
+                        text: "\u{f04ad}"
                         opacity: root.player && root.player.canGoNext ? 1 : 0.3
-                        font.family: Colors.fontFamily
-                        font.pixelSize: 14 * root.uiScale
+                        font.pixelSize: 21 * root.uiScale
                     }
 
                     MouseArea {

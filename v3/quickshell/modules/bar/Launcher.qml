@@ -4,7 +4,7 @@ import Quickshell.Io
 import "../../theme"
 import "../launcher"
 
-// Lanzador de aplicaciones nativo (popup con buscador + grilla de apps,
+// Lanzador de aplicaciones nativo (ventana con buscador y lista de apps,
 // ver AppLauncher.qml) en vez de solo invocar rofi a ciegas. Click
 // izquierdo abre/cierra el popup; click derecho sigue abriendo rofi por
 // si preferis ese flujo.
@@ -14,8 +14,10 @@ import "../launcher"
 // un string vacio mas de una vez durante la edicion de este archivo.
 Pill {
     id: root
-    bg: Colors.launcher
-    fg: Colors.launcherFg
+    fg: Colors.red
+    hPadding: 8 * uiScale
+    engaged: root.expanded
+    hoverable: true
     interactive: true
 
     required property var panelWindow
@@ -24,12 +26,10 @@ Pill {
     property bool panelLive: false
     onExpandedChanged: if (expanded) panelLive = true
 
-    Text {
-        // nf-fa-rocket, mismo codepoint que usa "custom/launcher" en waybar/config
+    UiIcon {
         text: "\u{f08c7}"
         color: root.fg
-        font.family: Colors.fontFamily
-        font.pixelSize: root.fontPixelSize + 2
+        font.pixelSize: 18 * root.uiScale
     }
 
     Process {
@@ -45,6 +45,7 @@ Pill {
 
         LauncherPanel {
             panelScreen: root.panelWindow.screen
+            barWindow: root.panelWindow
             uiScale: root.uiScale
             shown: root.expanded
             onDismissed: root.expanded = false

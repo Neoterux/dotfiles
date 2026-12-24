@@ -158,6 +158,16 @@ else
     skip "sin directorio de shaders"
 fi
 
+# --- programas de la barra -------------------------------------------------
+# En C; el binario no se commitea.
+head_ "programas de la barra"
+BUILD="$REPO/quickshell/scripts/build.sh"
+if "$BUILD" --check >/dev/null 2>&1; then
+    ok "compilados y al dia"
+else
+    run "'$BUILD'" && ok "compilados" || { err "no compilaron (falta base-devel?)"; FAILED=1; }
+fi
+
 # --- 4. perfil de la maquina ----------------------------------------------
 head_ "perfil de maquina"
 HOST="$(hostname)"

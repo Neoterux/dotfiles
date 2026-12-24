@@ -2,9 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../theme"
 
-// Un boton del PowerMenu. Si `needsConfirm` es true, el primer click solo
-// "arma" el boton (emite `arm`) y hay que clickearlo de nuevo para que
-// dispare `activated` -- para no reiniciar/apagar por un click accidental.
+// Boton del PowerMenu. Con `needsConfirm`, el primer click solo lo "arma".
 ColumnLayout {
     id: root
 
@@ -17,25 +15,25 @@ ColumnLayout {
     signal arm
     signal activated
 
-    spacing: 6 * uiScale
+    spacing: 8 * uiScale
 
-    Rectangle {
-        Layout.preferredWidth: 54 * root.uiScale
-        Layout.preferredHeight: 54 * root.uiScale
+    Squircle {
+        Layout.preferredWidth: 58 * root.uiScale
+        Layout.preferredHeight: 58 * root.uiScale
         Layout.alignment: Qt.AlignHCenter
-        radius: 14 * root.uiScale
-        color: root.armed ? Colors.accent : (hoverArea.containsMouse ? Qt.lighter(Colors.bg, 2.2) : Qt.darker(Colors.bg, 0.6))
+        scale: hoverArea.pressed ? 0.9 : (hoverArea.containsMouse ? 1.06 : 1)
+        color: root.armed ? Colors.red : (hoverArea.containsMouse ? Colors.surfaceHover : Colors.surface)
 
+        Behavior on scale { Spring { easing.bezierCurve: Motion.bouncy; duration: 420 } }
         Behavior on color {
-            ColorAnimation { duration: 100 }
+            ColorAnimation { duration: 140 }
         }
 
-        Text {
+        UiIcon {
             anchors.centerIn: parent
             text: root.icon
             color: root.armed ? Colors.textDark : Colors.fg
-            font.family: Colors.fontFamily
-            font.pixelSize: 19 * root.uiScale
+            font.pixelSize: 23 * root.uiScale
         }
 
         MouseArea {
@@ -52,12 +50,11 @@ ColumnLayout {
         }
     }
 
-    Text {
+    UiText {
         Layout.alignment: Qt.AlignHCenter
-        text: root.armed ? "¿seguro?" : root.label
-        color: root.armed ? Colors.accent : Colors.fg
-        opacity: root.armed ? 1 : 0.7
-        font.family: Colors.fontFamily
-        font.pixelSize: 11 * root.uiScale
+        text: root.armed ? "¿Seguro?" : root.label
+        color: root.armed ? Colors.red : Colors.fgMuted
+        font.pixelSize: 11.5 * root.uiScale
+        font.weight: root.armed ? Font.DemiBold : Font.Normal
     }
 }

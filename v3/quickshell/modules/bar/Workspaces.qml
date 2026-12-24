@@ -8,23 +8,28 @@ import "../../theme"
 // Equivalente a "hyprland/workspaces" de waybar, pero reactivo via la IPC
 // nativa de Quickshell (Hyprland.workspaces) en vez de leer el socket a mano.
 //
-// Regla de que se muestra en cada pill (pedido explicito, no derivable del
-// codigo): si el workspace no tiene ventanas Y no esta enfocado, un simple
-// punto. Si tiene ventanas (sin importar si esta enfocado) muestra el
-// icono de su app; si esta enfocado pero vacio, o el icono no se pudo
-// resolver, cae al numero/nombre del workspace. El contenedor entero (no
-// cada pill) se tiñe con el color de "workspace activo" bien translucido,
-// como fondo glass compartido.
+// Regla (pedido explicito): sin ventanas y sin foco, un punto; con ventanas, el
+// icono de su app. El enfocado se estira y suma su numero.
 Pill {
     id: root
-    bg: Colors.workspaceActiveBgTranslucent
-    fg: Colors.fg
-    hPadding: 6 * uiScale
+    hPadding: 4 * uiScale
 
     // Barra duena de este pill: hace falta para saber que scratchpad esta
     // abierto en ESTE monitor (el pill de cada monitor resalta el suyo).
     property var panelWindow: null
     readonly property var monitor: root.panelWindow ? Hyprland.monitorFor(root.panelWindow.screen) : null
+
+    backdrop: SlidingPill {
+        id: highlight
+        offset: root.contentX
+        anchors.verticalCenter: parent.verticalCenter
+        height: 24 * root.uiScale
+        color: Colors.accent
+        opacity: target && target.focused ? 1 : 0
+        visible: opacity > 0
+
+        Behavior on opacity { NumberAnimation { duration: 160 } }
+    }
 
     // Los workspaces especiales (scratchpads) se llaman "special:<nombre>"
     // -- crudo, ese string no entra en un circulo de 20px y se desborda
@@ -65,39 +70,36 @@ Pill {
         specialProc.running = true;
     }
 
-    // Un circulo por scratchpad. Borde de acento = tiene ventanas; relleno =
-    // abierto en este monitor; apagado = vacio. Click izq muestra/oculta,
+    // Un circulo por scratchpad. Relleno de acento = abierto en este monitor;
+    // apagado = vacio. Click izq muestra/oculta,
     // click der manda ahi la ventana activa. "magic" lleva su icono; los
     // demas, la inicial de su nombre.
     Repeater {
         model: root.specials
 
-        delegate: Rectangle {
+        delegate: Squircle {
             id: sp
             required property string modelData
             readonly property string shortName: sp.modelData.substring(8)
             readonly property bool exists: Hyprland.workspaces.values.some(w => w.name === sp.modelData)
             readonly property bool shown: root.shownSpecial === sp.modelData
 
-            width: 20 * root.uiScale
-            height: 20 * root.uiScale
-            radius: 8 * root.uiScale
-            color: sp.shown ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.25) : "transparent"
-            border.width: sp.exists ? 1 : 0
-            border.color: Colors.accent
-            opacity: sp.exists || sp.shown ? 1 : 0.4
+            implicitWidth: 24 * root.uiScale
+            implicitHeight: 24 * root.uiScale
+            color: sp.shown ? Colors.accentSoft : (spArea.containsMouse ? Colors.surfaceHover : "transparent")
 
-            Text {
+            UiIcon {
                 anchors.centerIn: parent
-                text: sp.shortName === "magic" ? "\u{f0d0}" : sp.shortName.charAt(0).toUpperCase() // nf-fa-magic
-                color: sp.exists ? Colors.accent : Colors.fg
-                font.family: Colors.fontFamily
-                font.pixelSize: root.fontPixelSize - 1
-                font.bold: true
+                text: sp.shortName === "magic" ? "\u{f0068}" : sp.shortName.charAt(0).toUpperCase()
+                color: sp.shown ? Colors.accent : Colors.fg
+                opacity: sp.exists || sp.shown ? 1 : 0.35
+                font.pixelSize: root.fontPixelSize
             }
 
             MouseArea {
+                id: spArea
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: mouse => {
@@ -157,80 +159,70 @@ Pill {
             }
             readonly property bool showDetail: wsDelegate.modelData.focused || wsDelegate.hasContent
 
-            width: 20 * root.uiScale
-            height: 20 * root.uiScale
+            readonly property bool focused: wsDelegate.modelData.focused
+            // Visible en otro monitor, sin el foco.
+            readonly property bool shownElsewhere: wsDelegate.modelData.active && !wsDelegate.focused
 
-            // Cuanto se desborda el halo por fuera de la caja. El delegate
-            // dejo de ser el Rectangle para poder dibujarlo: `box` sigue
-            // con `clip: true` (recorta iconos/nombres largos) y un halo
-            // hijo suyo quedaria cortado justo en el borde, que es
-            // exactamente donde tiene que verse.
-            readonly property real glowMargin: 9 * root.uiScale
+            onFocusedChanged: if (focused) highlight.moveTo(wsDelegate)
+            Component.onCompleted: if (focused) highlight.moveTo(wsDelegate)
 
-            // Imagen y no ShaderEffect: el shader costaba ~2.6 MB por monitor (shaders/bake-glow.py).
-            Image {
-                anchors.centerIn: parent
-                width: parent.width + wsDelegate.glowMargin * 2
-                height: width
-                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
-                source: Qt.resolvedUrl("../../shaders/glow.png")
+            implicitWidth: (wsDelegate.focused ? (icon.visible ? 50 : 36) : wsDelegate.showDetail ? 28 : 18) * root.uiScale
+            implicitHeight: 24 * root.uiScale
 
-                opacity: wsDelegate.modelData.focused ? 1 : 0
-                visible: opacity > 0.01
+            Behavior on implicitWidth {
+                Spring { duration: 420 }
+            }
 
-                Behavior on opacity {
-                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            Squircle {
+                anchors.fill: parent
+                visible: color.a > 0
+                color: (wsArea.containsMouse && !wsDelegate.focused) || wsDelegate.shownElsewhere ? Colors.surfaceHover : "transparent"
+
+                Behavior on color {
+                    ColorAnimation { duration: 180 }
                 }
             }
 
+            // vacio y sin foco: solo un punto
             Rectangle {
-                id: box
-                anchors.fill: parent
-                radius: 8 * root.uiScale
-                clip: true
-                color: "transparent"
-                border.width: wsDelegate.modelData.focused ? 1.5 : 0
-                border.color: Colors.accent
+                visible: !wsDelegate.showDetail
+                anchors.centerIn: parent
+                width: 6 * root.uiScale
+                height: width
+                radius: width / 2
+                color: Colors.fg
+                opacity: 0.35
+            }
 
-                Behavior on border.width {
-                    NumberAnimation { duration: 120 }
-                }
+            Row {
+                anchors.centerIn: parent
+                scale: wsArea.pressed ? 0.85 : 1
+                Behavior on scale { Spring { easing.bezierCurve: Motion.bouncy; duration: 380 } }
+                spacing: 5 * root.uiScale
 
-                // vacio y sin foco: solo un punto
-                Rectangle {
-                    visible: !wsDelegate.showDetail
-                    anchors.centerIn: parent
-                    width: 6 * root.uiScale
-                    height: 6 * root.uiScale
-                    radius: width / 2
-                    color: Colors.fg
-                    opacity: 0.45
-                }
-
-                // con contenido: icono de la app (la que tenga foco dentro del
-                // workspace, o la primera)
                 IconImage {
                     id: icon
                     visible: wsDelegate.showDetail && wsDelegate.resolvedIconName !== "" && status === Image.Ready
-                    anchors.centerIn: parent
-                    implicitSize: 14 * root.uiScale
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitSize: 16 * root.uiScale
                     source: wsDelegate.resolvedIconName ? Quickshell.iconPath(wsDelegate.resolvedIconName) : ""
                 }
 
-                // fallback: enfocado pero vacio, o el icono no se pudo resolver
-                Text {
-                    visible: wsDelegate.showDetail && !icon.visible
-                    anchors.centerIn: parent
+                UiText {
+                    visible: wsDelegate.focused || (wsDelegate.showDetail && !icon.visible)
+                    anchors.verticalCenter: parent.verticalCenter
                     text: wsDelegate.modelData.name
-                    color: wsDelegate.modelData.focused ? Colors.accent : Colors.fg
-                    font.family: Colors.fontFamily
+                    color: wsDelegate.focused ? Colors.textDark : Colors.fg
+                    Behavior on color { ColorAnimation { duration: 160 } }
                     font.pixelSize: root.fontPixelSize
-                    font.bold: true
+                    font.weight: wsDelegate.focused ? Font.Bold : Font.DemiBold
                 }
             }
 
             MouseArea {
+                id: wsArea
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: wsDelegate.modelData.activate()
             }

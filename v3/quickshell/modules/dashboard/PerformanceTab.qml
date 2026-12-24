@@ -4,12 +4,12 @@ import Quickshell.Io
 import "../../theme"
 import "../bar"
 
-// Pestaña "Performance": uso/temperatura de CPU, GPU y memoria, uso de
-// disco y actividad de lectura/escritura. Las temperaturas (k10temp /
+// Pestaña "Performance": uso/temperatura de CPU, GPU y memoria, y
+// actividad de disco (el espacio esta en DashboardTab). Las temperaturas (k10temp /
 // amdgpu) salen de TempSensors.
 ColumnLayout {
     id: root
-    spacing: 18 * uiScale
+    spacing: 14 * uiScale
 
     property real uiScale: 1.0
     // CPU/RAM y temperaturas salen de los singletons de la barra: sin lecturas duplicadas.
@@ -28,10 +28,7 @@ ColumnLayout {
     property real cpuFreqGhz: 0
     property real cpuFreqMaxGhz: 1
 
-    // Uso de disco (df, cada 30s -- cambia lento, no hace falta la
-    // cadencia de 2s del resto) y actividad de IO (/proc/diskstats, mismo
-    // timer de 2s que CPU/mem).
-    property var disks: []
+    // Actividad de IO: /proc/diskstats cada 2s.
     property var diskNames: []
     property real prevReadSectors: -1
     property real prevWriteSectors: -1
@@ -77,35 +74,6 @@ ColumnLayout {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.diskNames = text.trim().split("\n").filter(s => s.length > 0);
-            }
-        }
-    }
-
-    // Particiones montadas reales: se excluyen los filesystems virtuales
-    // (tmpfs, proc, overlay de contenedores, etc.) para no listar cosas
-    // que no son "un disco" para el usuario.
-    Process {
-        id: dfProc
-        command: ["df", "-B1", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay", "-x", "proc", "-x", "sysfs", "-x", "cgroup2", "-x", "tracefs", "-x", "debugfs", "-x", "devpts", "-x", "mqueue", "-x", "efivarfs", "--output=source,fstype,size,used,avail,target"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = text.trim().split("\n").slice(1);
-                const disks = [];
-                for (const line of lines) {
-                    const parts = line.trim().split(/\s+/);
-                    if (parts.length < 6)
-                        continue;
-                    const [source, fstype, size, used, avail, ...targetParts] = parts;
-                    disks.push({
-                        source,
-                        fstype,
-                        size: Number(size),
-                        used: Number(used),
-                        avail: Number(avail),
-                        target: targetParts.join(" "),
-                    });
-                }
-                root.disks = disks;
             }
         }
     }
@@ -157,7 +125,6 @@ ColumnLayout {
 
     Component.onCompleted: {
         blockListProc.running = true;
-        dfProc.running = true;
     }
 
     Timer {
@@ -171,97 +138,71 @@ ColumnLayout {
         }
     }
 
-    // El uso de disco cambia lento -- 30s alcanza de sobra, no hace
-    // falta la cadencia de 2s del resto de las metricas. Toggle
-    // false->true (no solo `= true`) para forzar el reinicio del
-    // Process aunque ya haya terminado.
-    Timer {
-        interval: 30000
-        running: true
-        repeat: true
-        onTriggered: {
-            dfProc.running = false;
-            dfProc.running = true;
-        }
-    }
-
     RowLayout {
-        spacing: 24 * root.uiScale
+        spacing: 10 * root.uiScale
 
         MetricCard {
+            Layout.fillWidth: true
             uiScale: root.uiScale
             label: "GPU"
-            tint: Colors.network
 
             RingGauge {
                 uiScale: root.uiScale
                 size: 106
                 value: root.gpuTempC / 100
-                ringColor: Colors.network
-                bigText: root.gpuTemp ? (root.gpuTempC + "°C") : "—"
+                bigText: root.gpuTemp ? (root.gpuTempC + "°") : "—"
             }
         }
 
         MetricCard {
+            Layout.fillWidth: true
             uiScale: root.uiScale
             label: "CPU"
-            tint: Colors.cpu
 
             RingGauge {
                 uiScale: root.uiScale
                 size: 106
                 value: root.cpuUsage
-                ringColor: Colors.cpu
-                bigText: root.cpuTemp ? (root.cpuTempC + "°C") : Math.round(root.cpuUsage * 100) + "%"
+                bigText: root.cpuTemp ? (root.cpuTempC + "°") : Math.round(root.cpuUsage * 100) + "%"
                 smallText: root.cpuTemp ? (Math.round(root.cpuUsage * 100) + "% uso") : ""
             }
         }
 
         MetricCard {
+            Layout.fillWidth: true
             uiScale: root.uiScale
             label: "RAM"
-            tint: Colors.memory
 
             RingGauge {
                 uiScale: root.uiScale
                 size: 106
                 value: root.memUsage
-                ringColor: Colors.memory
                 bigText: root.memUsedText
                 smallText: "de " + root.memTotalText
             }
         }
 
         MetricCard {
+            Layout.fillWidth: true
             uiScale: root.uiScale
-            label: "Reloj"
-            tint: Colors.accent
+            label: "Frecuencia"
 
             RingGauge {
                 uiScale: root.uiScale
                 size: 106
                 value: root.cpuFreqMaxGhz > 0 ? root.cpuFreqGhz / root.cpuFreqMaxGhz : 0
-                ringColor: Colors.accent
                 bigText: root.cpuFreqGhz.toFixed(1) + "GHz"
                 smallText: root.cpuFreqMaxGhz > 0 ? ("max " + root.cpuFreqMaxGhz.toFixed(1) + "GHz") : ""
             }
         }
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Colors.workspaceBorder
-        opacity: 0.25
-    }
-
-    Text {
+    UiText {
+        Layout.topMargin: 2 * root.uiScale
         text: "Actividad de disco"
-        color: Colors.fg
         opacity: 0.5
-        font.family: Colors.fontFamily
         font.pixelSize: 11 * root.uiScale
-        font.bold: true
+        font.weight: Font.DemiBold
     }
 
     IOGraph {
@@ -270,28 +211,5 @@ ColumnLayout {
         uiScale: root.uiScale
         readHistory: root.ioReadHistory
         writeHistory: root.ioWriteHistory
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Colors.workspaceBorder
-        opacity: 0.25
-    }
-
-    Text {
-        text: "Discos"
-        color: Colors.fg
-        opacity: 0.5
-        font.family: Colors.fontFamily
-        font.pixelSize: 11 * root.uiScale
-        font.bold: true
-    }
-
-    DiskUsageSection {
-        Layout.fillWidth: true
-        Layout.preferredWidth: 420 * root.uiScale
-        uiScale: root.uiScale
-        disks: root.disks
     }
 }

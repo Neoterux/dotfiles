@@ -3,7 +3,7 @@ import Quickshell.Io
 // Abre una terminal (kitty).
 IconButton {
     id: root
-    icon: "" // nf-fa-terminal
+    icon: "\u{f07b7}"
 
     Process {
         id: proc

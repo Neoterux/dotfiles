@@ -2,10 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../theme"
 
-// Contenedor con pestañas (Dashboard / Media / Performance / Workspaces),
-// inspirado en el dashboard de caelestia-dots/shell (config "soramane" del
-// showcase de quickshell.org) pero colgando horizontal de la barra de
-// arriba en vez de ser un sidebar vertical.
+// Panel del reloj: calendario y discos adelante, el resto detras de iconos.
 ColumnLayout {
     id: root
     spacing: 14 * uiScale
@@ -13,89 +10,89 @@ ColumnLayout {
     property real uiScale: 1.0
 
     readonly property var tabs: [
-        { name: "Dashboard", icon: "" },
-        { name: "Media", icon: "" },
-        { name: "Performance", icon: "" },
-        { name: "Workspaces", icon: "" },
-        { name: "Servers", icon: "" },
+        { name: "Dashboard", icon: "\u{f0a1d}" },
+        { name: "Media", icon: "\u{f0387}" },
+        { name: "Performance", icon: "\u{f04c5}" },
+        { name: "Workspaces", icon: "\u{f1487}" },
+        { name: "Servers", icon: "\u{f048b}" },
     ]
     property int currentTab: 0
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 6 * root.uiScale
+    Squircle {
+        Layout.alignment: Qt.AlignHCenter
+        implicitWidth: tabRow.implicitWidth + 8 * root.uiScale
+        implicitHeight: 38 * root.uiScale
+        color: Colors.surface
 
-        Repeater {
-            model: root.tabs
+        SlidingPill {
+            id: indicator
+            offset: tabRow.x
+            anchors.verticalCenter: parent.verticalCenter
+            height: tabRow.height
+            color: Colors.surfaceHover
+        }
 
-            delegate: Item {
-                id: tabDelegate
-                required property var modelData
-                required property int index
+        RowLayout {
+            id: tabRow
+            anchors.centerIn: parent
+            height: parent.height - 8 * root.uiScale
+            spacing: 2 * root.uiScale
 
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: col.implicitWidth
-                implicitHeight: col.implicitHeight
+            Repeater {
+                model: root.tabs
 
-                ColumnLayout {
-                    id: col
-                    anchors.fill: parent
-                    spacing: 6 * root.uiScale
+                delegate: Item {
+                    id: tab
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: root.currentTab === tab.index
 
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 8 * root.uiScale
+                    Layout.fillHeight: true
+                    implicitWidth: (tab.current ? 40 * root.uiScale + name.implicitWidth + 7 * root.uiScale : 40 * root.uiScale)
+                    clip: widthAnim.running
+                    onCurrentChanged: if (current) indicator.moveTo(tab)
+                    Component.onCompleted: if (current) indicator.moveTo(tab)
 
-                        Text {
-                            text: tabDelegate.modelData.icon
-                            color: root.currentTab === tabDelegate.index ? Colors.accent : Colors.fg
-                            opacity: root.currentTab === tabDelegate.index ? 1 : 0.55
-                            font.family: Colors.fontFamily
-                            font.pixelSize: 15 * root.uiScale
+                    Behavior on implicitWidth {
+                        Spring { id: widthAnim; easing.bezierCurve: Motion.smooth; duration: 380 }
+                    }
+
+                    Row {
+                        id: label
+                        x: 12 * root.uiScale
+                        anchors.verticalCenter: parent.verticalCenter
+                        scale: tabArea.pressed ? 0.92 : 1
+                        Behavior on scale { Spring { easing.bezierCurve: Motion.bouncy; duration: 380 } }
+                        spacing: 7 * root.uiScale
+
+                        UiIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tab.modelData.icon
+                            color: tab.current ? Colors.accent : (tabArea.containsMouse ? Colors.fg : Colors.fgMuted)
+                            font.pixelSize: 16 * root.uiScale
                         }
 
-                        Text {
-                            text: tabDelegate.modelData.name
-                            color: root.currentTab === tabDelegate.index ? Colors.accent : Colors.fg
-                            opacity: root.currentTab === tabDelegate.index ? 1 : 0.55
-                            font.family: Colors.fontFamily
-                            font.pixelSize: 13 * root.uiScale
-                            font.bold: root.currentTab === tabDelegate.index
+                        UiText {
+                            id: name
+                            anchors.verticalCenter: parent.verticalCenter
+                            opacity: tab.current ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            text: tab.modelData.name
+                            font.pixelSize: 12.5 * root.uiScale
+                            font.weight: Font.DemiBold
                         }
                     }
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 2 * root.uiScale
-                        radius: 1
-                        color: Colors.accent
-                        opacity: root.currentTab === tabDelegate.index ? 1 : 0
-
-                        Behavior on opacity {
-                            NumberAnimation { duration: 120 }
-                        }
+                    MouseArea {
+                        id: tabArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.currentTab = tab.index
                     }
-                }
-
-                // Cubre TODO el delegate (icono + label + subrayado), no
-                // solo una franja aparte debajo del texto -- ese era el
-                // bug: se podia ver la tab pero clickearla no hacia nada
-                // porque el area clickeable estaba mas abajo.
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.currentTab = tabDelegate.index
                 }
             }
         }
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        height: 1
-        color: Colors.workspaceBorder
-        opacity: 0.3
     }
 
     Item {
@@ -105,22 +102,30 @@ ColumnLayout {
 
         Loader {
             id: pageLoader
+            width: parent.width
             sourceComponent: [dashboardPage, mediaPage, performancePage, workspacesPage, serversPage][root.currentTab]
 
-            opacity: 0
-            Component.onCompleted: opacity = 1
+            // La pagina nueva entra desde el lado de su icono.
+            property int last: -1
+            property int direction: 1
+            property real enter: 1
+            opacity: 0.35 + 0.65 * enter
+            x: (1 - enter) * direction * 22 * root.uiScale
             onLoaded: {
-                opacity = 0;
-                fadeIn.restart();
+                direction = root.currentTab > last ? 1 : -1;
+                if (last >= 0)
+                    enterAnim.restart();
+                last = root.currentTab;
             }
 
-            NumberAnimation {
-                id: fadeIn
+            Spring {
+                id: enterAnim
                 target: pageLoader
-                property: "opacity"
+                property: "enter"
+                from: 0
                 to: 1
-                duration: 120
-                easing.type: Easing.OutCubic
+                easing.bezierCurve: Motion.smooth
+                duration: 380
             }
         }
     }

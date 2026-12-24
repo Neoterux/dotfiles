@@ -8,8 +8,7 @@ import "../../theme"
 // esconde solo en vez de mostrar basura.
 Pill {
     id: root
-    bg: Colors.backlight
-    fg: Colors.textDark
+    hPadding: 8 * uiScale
     interactive: true
     // RowLayout/ColumnLayout excluyen automaticamente del layout a los
     // items con visible:false, asi que esto alcanza para "esconder" el
@@ -19,11 +18,13 @@ Pill {
     property string device: ""
     property int pct: 0
 
-    Text {
-        // nf-fa-lightbulb_o, mismo codepoint que "backlight" en waybar/config
-        text: "\u{f0eb} " + root.pct + "%"
-        color: root.fg
-        font.family: Colors.fontFamily
+    UiIcon {
+        text: "\u{f00df}"
+        font.pixelSize: root.iconPixelSize
+    }
+
+    UiText {
+        text: root.pct + "%"
         font.pixelSize: root.fontPixelSize
     }
 

@@ -14,13 +14,11 @@ ColumnLayout {
     property var todayEvents: []
     property string statusText: ""
 
-    Text {
+    UiText {
         text: "Hoy"
-        color: Colors.fg
         opacity: 0.5
-        font.family: Colors.fontFamily
         font.pixelSize: 11 * root.uiScale
-        font.bold: true
+        font.weight: Font.DemiBold
     }
 
     Repeater {
@@ -40,45 +38,37 @@ ColumnLayout {
                 color: Colors.accent
             }
 
-            Text {
+            UiText {
                 visible: !evtRow.modelData.allDay
                 text: evtRow.modelData.start.toLocaleTimeString(Qt.locale("es_ES"), "HH:mm")
-                color: Colors.fg
                 opacity: 0.6
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
             }
 
-            Text {
+            UiText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: evtRow.modelData.title
-                color: Colors.fg
-                font.family: Colors.fontFamily
                 font.pixelSize: 12 * root.uiScale
                 elide: Text.ElideRight
             }
         }
     }
 
-    Text {
+    UiText {
         visible: root.todayEvents.length === 0 && root.statusText === ""
-        text: "sin eventos hoy"
-        color: Colors.fg
+        text: "Sin eventos hoy"
         opacity: 0.4
-        font.family: Colors.fontFamily
         font.pixelSize: 11 * root.uiScale
-        font.italic: true
     }
 
-    Text {
+    UiText {
         visible: root.statusText !== ""
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         text: root.statusText
         color: root.statusText.indexOf("error") === 0 ? Colors.network : Colors.fg
         opacity: 0.6
-        font.family: Colors.fontFamily
         font.pixelSize: 11 * root.uiScale
         wrapMode: Text.WordWrap
     }

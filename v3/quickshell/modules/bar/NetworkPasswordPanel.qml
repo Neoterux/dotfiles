@@ -65,12 +65,12 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Squircle {
         id: card
         width: parent.width
         implicitHeight: content.implicitHeight + 32 * root.uiScale
-        radius: 16 * root.uiScale
-        color: Colors.bgTranslucent
+        radius: 20 * root.uiScale
+        color: Colors.glass
         transformOrigin: Item.Top
         opacity: 0
         scale: 0.94
@@ -81,24 +81,22 @@ PanelWindow {
             anchors.margins: 16 * root.uiScale
             spacing: 10 * root.uiScale
 
-            Text {
+            UiText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: root.network ? root.network.name : ""
-                color: Colors.fg
-                font.family: Colors.fontFamily
-                font.bold: true
+                font.weight: Font.DemiBold
                 font.pixelSize: 13 * root.uiScale
                 elide: Text.ElideRight
             }
 
-            Rectangle {
+            Squircle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34 * root.uiScale
-                radius: 8 * root.uiScale
-                color: Qt.darker(Colors.bg, 0.55)
-                border.width: passwordField.activeFocus ? 1 : 0
-                border.color: Colors.accent
+                radius: 15 * root.uiScale
+                color: Colors.surface
+                strokeWidth: passwordField.activeFocus ? 1 : 0
+                strokeColor: Colors.accent
 
                 TextInput {
                     id: passwordField
@@ -116,12 +114,11 @@ PanelWindow {
                 }
             }
 
-            Text {
+            UiText {
                 Layout.fillWidth: true
                 visible: root.errorText !== ""
                 text: root.errorText
                 color: Colors.network
-                font.family: Colors.fontFamily
                 font.pixelSize: 11 * root.uiScale
                 wrapMode: Text.WordWrap
             }
@@ -130,11 +127,9 @@ PanelWindow {
                 Layout.alignment: Qt.AlignRight
                 spacing: 14 * root.uiScale
 
-                Text {
+                UiText {
                     text: "Cancelar"
-                    color: Colors.fg
                     opacity: 0.6
-                    font.family: Colors.fontFamily
                     font.pixelSize: 12 * root.uiScale
 
                     MouseArea {
@@ -145,11 +140,10 @@ PanelWindow {
                     }
                 }
 
-                Text {
+                UiText {
                     text: "Conectar"
                     color: Colors.accent
-                    font.family: Colors.fontFamily
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     font.pixelSize: 12 * root.uiScale
 
                     MouseArea {
@@ -165,7 +159,7 @@ PanelWindow {
         ParallelAnimation {
             id: openAnim
             NumberAnimation { target: card; property: "opacity"; to: 0.97; duration: 170; easing.type: Easing.OutCubic }
-            NumberAnimation { target: card; property: "scale"; to: 1; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            Spring { target: card; property: "scale"; to: 1; easing.bezierCurve: Motion.smooth; duration: 420 }
         }
 
         ParallelAnimation {

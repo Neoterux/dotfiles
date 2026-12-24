@@ -24,35 +24,33 @@ ColumnLayout {
     function deviceGlyph(iconName) {
         const n = (iconName || "").toLowerCase();
         if (n.indexOf("gaming") !== -1 || n.indexOf("joystick") !== -1)
-            return ""; // nf-fa-gamepad
+            return "\u{f0eb7}";
         if (n.indexOf("headset") !== -1 || n.indexOf("headphone") !== -1 || n.indexOf("audio") !== -1)
-            return ""; // nf-fa-headphones
+            return "\u{f02cb}";
         if (n.indexOf("phone") !== -1)
-            return ""; // nf-fa-mobile
+            return "\u{f011c}";
         if (n.indexOf("keyboard") !== -1)
-            return ""; // nf-fa-keyboard_o
+            return "\u{f097b}";
         if (n.indexOf("mouse") !== -1)
-            return ""; // nf-fa-mouse_pointer
+            return "\u{f037d}";
         if (n.indexOf("computer") !== -1 || n.indexOf("desktop") !== -1)
-            return ""; // nf-fa-desktop, mismo glifo que DashboardTab.qml
+            return "\u{f0379}";
         if (n.indexOf("printer") !== -1)
-            return ""; // nf-fa-print
+            return "\u{f1786}";
         if (n.indexOf("camera") !== -1)
-            return ""; // nf-fa-camera
-        return ""; // nf-fa-bluetooth_b, mismo glifo que el boton de la barra
+            return "\u{f0d5d}";
+        return "\u{f00af}";
     }
 
     Layout.fillWidth: true
     visible: root.devices.length > 0
     spacing: 4 * root.uiScale
 
-    Text {
+    UiText {
         text: root.title
-        color: Colors.fg
         opacity: 0.5
-        font.family: Colors.fontFamily
         font.pixelSize: 11 * root.uiScale
-        font.bold: true
+        font.weight: Font.DemiBold
     }
 
     Repeater {
@@ -66,10 +64,10 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: devLayout.implicitHeight + 10 * root.uiScale
 
-            Rectangle {
+            Squircle {
                 anchors.fill: parent
-                radius: 8 * root.uiScale
-                color: devRow.modelData.connected ? Qt.darker(Colors.bg, 0.6) : (rowArea.containsMouse ? Qt.lighter(Colors.bg, 1.6) : "transparent")
+                radius: 15 * root.uiScale
+                color: devRow.modelData.connected ? Colors.surface : (rowArea.containsMouse ? Colors.surfaceHover : "transparent")
 
                 Behavior on color {
                     ColorAnimation { duration: 100 }
@@ -92,18 +90,17 @@ ColumnLayout {
                 spacing: 10 * root.uiScale
 
                 Rectangle {
-                    Layout.preferredWidth: 28 * root.uiScale
-                    Layout.preferredHeight: 28 * root.uiScale
+                    Layout.preferredWidth: 34 * root.uiScale
+                    Layout.preferredHeight: 34 * root.uiScale
                     radius: width / 2
-                    color: devRow.modelData.connected ? Qt.rgba(Colors.accent.r, Colors.accent.g, Colors.accent.b, 0.22) : Qt.darker(Colors.bg, 0.5)
+                    color: devRow.modelData.connected ? Colors.accentSoft : Colors.surface
 
-                    Text {
+                    UiIcon {
                         anchors.centerIn: parent
                         text: root.deviceGlyph(devRow.modelData.icon)
                         color: devRow.modelData.connected ? Colors.accent : Colors.fg
                         opacity: devRow.modelData.connected ? 1 : 0.7
-                        font.family: Colors.fontFamily
-                        font.pixelSize: 13 * root.uiScale
+                        font.pixelSize: 18 * root.uiScale
                     }
                 }
 
@@ -111,18 +108,16 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 1 * root.uiScale
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: devRow.modelData.name
-                        color: Colors.fg
-                        font.family: Colors.fontFamily
                         font.pixelSize: 12 * root.uiScale
-                        font.bold: devRow.modelData.connected
+                        font.weight: devRow.modelData.connected ? Font.DemiBold : Font.Normal
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    UiText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
@@ -137,9 +132,7 @@ ColumnLayout {
                                 return "emparejado";
                             return "disponible";
                         }
-                        color: Colors.fg
                         opacity: 0.5
-                        font.family: Colors.fontFamily
                         font.pixelSize: 10 * root.uiScale
                     }
                 }

@@ -1,27 +1,22 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../theme"
 
-// Bloque de color reutilizable: es lo que en waybar era cada
-// `#modulo { background: ...; border-radius: 10px; padding: ...; }`.
-// Cualquier item declarado como hijo directo de un Pill{} se ubica
-// automaticamente en el RowLayout interno (ver `default property alias`).
-Rectangle {
+// Modulo de la barra, dentro de una Island. Los hijos directos van a su
+// RowLayout interno; el alto tiene que entrar en el de la isla (34*uiScale).
+Item {
     id: root
 
     default property alias content: layout.data
-    property color bg: "#161320"
-    property color fg: "#ebdbb2"
+    property color bg: "transparent"
+    property color fg: Colors.fg
     property bool interactive: false
-    property real hPadding: 9 * uiScale
-    // Factor de escala general del pill (texto, alto, padding). Se puede
-    // pisar por instancia -- p.ej. `Volume { uiScale: 0.85 }` -- y Bar.qml
-    // lo reenvia a todos los modulos para poder variarlo por monitor
-    // (ver shell.qml). Nota: esto tiene que entrar en el alto de la barra
-    // (30*uiScale, ver shell.qml) -- si se agranda mucho un Pill se corta
-    // contra el borde de la superficie de la PanelWindow.
+    // Resaltada mientras su drawer esta abierto.
+    property bool engaged: false
+    property real hPadding: 11 * uiScale
     property real uiScale: 1.0
-    // Tamaño de fuente sugerido para el Text interno de cada modulo.
-    readonly property int fontPixelSize: Math.round(12 * uiScale)
+    readonly property int fontPixelSize: Math.round(13 * uiScale)
+    readonly property int iconPixelSize: Math.round(15 * uiScale)
 
     property bool hoverable: false
     readonly property bool hovered: hoverArea.containsMouse
@@ -33,15 +28,37 @@ Rectangle {
     signal entered
     signal exited
 
-    radius: 9 * uiScale
-    color: bg
-    implicitHeight: 24 * uiScale
+    implicitHeight: 26 * uiScale
     implicitWidth: layout.implicitWidth + hPadding * 2
+
+    // Detras del contenido (el resaltado de Workspaces).
+    property alias backdrop: backdrop.data
+    property alias contentX: layout.x
+    readonly property real press: root.interactive && hoverArea.pressed ? 0.94 : 1
+    property real pressScale: root.press
+    Behavior on pressScale { Spring { easing.bezierCurve: Motion.bouncy; duration: 380 } }
+
+    Squircle {
+        anchors.fill: parent
+        visible: color.a > 0
+        scale: root.pressScale
+        color: root.engaged || (root.hovered && root.interactive) ? Colors.surfaceHover : root.bg
+
+        Behavior on color {
+            ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+    }
+
+    Item {
+        id: backdrop
+        anchors.fill: parent
+    }
 
     RowLayout {
         id: layout
+        scale: root.pressScale
         anchors.centerIn: parent
-        spacing: 5 * root.uiScale
+        spacing: 6 * root.uiScale
     }
 
     MouseArea {
