@@ -95,6 +95,13 @@ quickshell/
                                + hover drawer with every hwmon sensor
       TempSensors.qml         pragma Singleton: discovers /sys/class/hwmon once,
                                one FileView per sensor, shared by every bar
+      DualSense.qml           connected DualSense pads (hidden without one); drawer with the big pad
+      DualSenses.qml          pragma Singleton: battery from UPower (push, no polling); light, player
+                               LEDs and BT/USB read from sysfs on connect and when the drawer opens
+      DualSenseSprite.qml     pixel art: one letter per pixel, `compact` is the bar version
+      DualSenseEditions.qml   pragma Singleton: edition code -> name and sprite palette. The code comes
+                               from scripts/dualsense-edition.py (serial number over hidraw, asked once
+                               per pad, cached in ~/.local/state/quickshell-dualsense.json)
       Usage.qml               CPU + RAM + network on the bar, bigger graphs in its drawer
                                (the network mini graph only on bars >= 2200 px wide)
       SysUsage.qml            pragma Singleton: /proc/stat + /proc/meminfo, 90s history,

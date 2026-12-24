@@ -127,6 +127,7 @@ Item {
 
         Usage { uiScale: root.uiScale; panelWindow: root.panelWindow }
         Temps { uiScale: root.uiScale; panelWindow: root.panelWindow }
+        DualSense { uiScale: root.uiScale; panelWindow: root.panelWindow }
 
         Rectangle {
             id: trayContainer
