@@ -1,75 +1,72 @@
 /*
- * Tinte gruvbox sobre el Adwaita-dark de fabrica.
+ * Paleta de la barra sobre el Adwaita-dark de fabrica.
  *
- * Los colores NO son inventados: salen de los configs que ya existen --
- * hypr/hyprland-neo/lookandfeel/init.lua (background_color 0x1d2021,
- * col.splash 0x665c54, borde activo ebdbb2 -> d65d0e) y
- * quickshell/theme/Colors.qml (fg #ebdbb2, accent #fe8019, status*).
+ * Los colores salen de quickshell/theme/Colors.qml.
  *
  * El CSS de usuario se carga con GTK_STYLE_PROVIDER_PRIORITY_USER (800),
  * muy por encima del tema (200), asi que estos @define-color pisan a los
  * de Adwaita.
  *
  * OJO: el Adwaita de GTK3 viene compilado de SCSS y tiene bastantes tonos
- * derivados hardcodeados. Esto deja el dialogo oscuro y con acento naranja,
- * pero no es un rice gruvbox pixel-perfect. Para eso haria falta un tema
+ * derivados hardcodeados. Esto deja el dialogo oscuro y con acento amarillo,
+ * pero no es un tema pixel-perfect. Para eso haria falta un tema
  * completo (AUR Gruvbox-GTK-Theme), que se descarto a proposito.
  * GTK4/libadwaita (ver ../gtk-4.0/gtk.css) si respeta bien los overrides.
  */
 
-/* --- paleta gruvbox --------------------------------------------------- */
-@define-color gruv_bg0_h #1d2021;   /* fondo de ventana */
-@define-color gruv_bg0   #282828;   /* base / listas */
-@define-color gruv_bg1   #3c3836;   /* superficies elevadas */
-@define-color gruv_bg2   #504945;   /* bordes */
-@define-color gruv_bg3   #665c54;   /* texto apagado */
-@define-color gruv_fg    #ebdbb2;
-@define-color gruv_fg0   #fbf1c7;
-@define-color gruv_orange       #fe8019;
-@define-color gruv_orange_dark  #d65d0e;
-@define-color gruv_red   #fb4934;
-@define-color gruv_yellow #fabd2f;
-@define-color gruv_green #b8bb26;
-@define-color gruv_aqua  #8ec07c;
+/* --- paleta ("Brasa") --------------------------------------------------- */
+@define-color c_bg #141010;   /* fondo de ventana */
+@define-color c_base   #1b1615;   /* base / listas */
+@define-color c_raised   #2a2422;   /* superficies elevadas */
+@define-color c_line   #3a322e;   /* bordes */
+@define-color c_faint   #9a8f85;   /* texto apagado */
+@define-color c_fg    #f6eee3;
+@define-color c_bright   #fffaf2;
+@define-color c_accent       #ffc531;
+@define-color c_accent_dark  #d9a21c;
+@define-color c_red   #ff4a3d;
+@define-color c_accent_light #ffd766;
+@define-color c_green #a5c46b;
+@define-color c_link  #7fb2e5;
 
 /* --- nombres que consume Adwaita -------------------------------------- */
-@define-color theme_bg_color   @gruv_bg0_h;
-@define-color theme_base_color @gruv_bg0;
-@define-color theme_fg_color   @gruv_fg;
-@define-color theme_text_color @gruv_fg;
+@define-color theme_bg_color   @c_bg;
+@define-color theme_base_color @c_base;
+@define-color theme_fg_color   @c_fg;
+@define-color theme_text_color @c_fg;
 
-@define-color theme_selected_bg_color @gruv_orange;
-@define-color theme_selected_fg_color @gruv_bg0_h;
+@define-color theme_selected_bg_color @c_accent;
+@define-color theme_selected_fg_color @c_bg;
 
-@define-color insensitive_bg_color   @gruv_bg0_h;
-@define-color insensitive_fg_color   @gruv_bg3;
-@define-color insensitive_base_color @gruv_bg0;
+@define-color insensitive_bg_color   @c_bg;
+@define-color insensitive_fg_color   @c_faint;
+@define-color insensitive_base_color @c_base;
 
-@define-color theme_unfocused_bg_color   @gruv_bg0_h;
-@define-color theme_unfocused_base_color @gruv_bg0;
-@define-color theme_unfocused_fg_color   @gruv_fg;
-@define-color theme_unfocused_text_color @gruv_fg;
-@define-color theme_unfocused_selected_bg_color @gruv_orange_dark;
-@define-color theme_unfocused_selected_fg_color @gruv_bg0_h;
+@define-color theme_unfocused_bg_color   @c_bg;
+@define-color theme_unfocused_base_color @c_base;
+@define-color theme_unfocused_fg_color   @c_fg;
+@define-color theme_unfocused_text_color @c_fg;
+@define-color theme_unfocused_selected_bg_color @c_accent_dark;
+@define-color theme_unfocused_selected_fg_color @c_bg;
 
-@define-color borders           @gruv_bg2;
-@define-color unfocused_borders @gruv_bg2;
+@define-color borders           @c_line;
+@define-color unfocused_borders @c_line;
 
-@define-color warning_color @gruv_yellow;
-@define-color error_color   @gruv_red;
-@define-color success_color @gruv_green;
-@define-color link_color    @gruv_aqua;
+@define-color warning_color @c_accent_light;
+@define-color error_color   @c_red;
+@define-color success_color @c_green;
+@define-color link_color    @c_link;
 
-@define-color content_view_bg @gruv_bg0;
-@define-color text_view_bg    @gruv_bg0;
+@define-color content_view_bg @c_base;
+@define-color text_view_bg    @c_base;
 
-/* barra de titulo: mismo tono elevado, borde gruvbox */
-@define-color headerbar_bg_color @gruv_bg0;
-@define-color wm_bg              @gruv_bg0;
-@define-color wm_title           @gruv_fg0;
-@define-color wm_unfocused_title @gruv_bg3;
-@define-color wm_border          @gruv_bg2;
-@define-color wm_highlight       @gruv_bg2;
+/* barra de titulo: mismo tono elevado, borde neutro */
+@define-color headerbar_bg_color @c_base;
+@define-color wm_bg              @c_base;
+@define-color wm_title           @c_bright;
+@define-color wm_unfocused_title @c_faint;
+@define-color wm_border          @c_line;
+@define-color wm_highlight       @c_line;
 
 /* --- el dialogo de archivos en si ------------------------------------- */
 /* Es lo que se estaba arreglando: la lista de archivos va al fondo de
@@ -78,20 +75,20 @@
 filechooser,
 filechooser stack.view,
 filechooser .view {
-  background-color: @gruv_bg0_h;
-  color: @gruv_fg;
+  background-color: @c_bg;
+  color: @c_fg;
 }
 
 filechooser placessidebar,
 filechooser placessidebar list,
 placessidebar list {
-  background-color: @gruv_bg0;
+  background-color: @c_base;
 }
 
 filechooser placessidebar row:selected,
 placessidebar row:selected {
-  background-color: @gruv_orange;
-  color: @gruv_bg0_h;
+  background-color: @c_accent;
+  color: @c_bg;
 }
 
 /* La entrada de texto para escribir rutas (location-mode=filename-entry).
@@ -99,81 +96,81 @@ placessidebar row:selected {
 filechooser #pathbarbox,
 filechooser .path-bar,
 filechooser pathbar {
-  background-color: @gruv_bg0;
-  border-color: @gruv_bg2;
+  background-color: @c_base;
+  border-color: @c_line;
 }
 
 filechooser entry,
 filechooser entry:focus {
-  background-color: @gruv_bg1;
-  color: @gruv_fg0;
-  border-color: @gruv_bg2;
+  background-color: @c_raised;
+  color: @c_bright;
+  border-color: @c_line;
 }
 
 filechooser entry:focus {
-  border-color: @gruv_orange;
+  border-color: @c_accent;
 }
 
 /* fila seleccionada en la lista de archivos */
 filechooser list row:selected,
 filechooser treeview.view:selected,
 filechooser treeview.view:selected:focus {
-  background-color: @gruv_orange;
-  color: @gruv_bg0_h;
+  background-color: @c_accent;
+  color: @c_bg;
 }
 
 /* El boton sugerido (OK / Abrir / Guardar) se veia AZUL aunque
- * theme_selected_bg_color ya era naranja: el Adwaita de GTK3 pinta
+ * theme_selected_bg_color ya era el acento: el Adwaita de GTK3 pinta
  * .suggested-action con su propio azul compilado (#3584e4), sin pasar por
  * el color con nombre. Hay que decirselo a mano. Mismo caso el foco. */
 button.suggested-action,
 button.suggested-action:hover,
 headerbar button.suggested-action {
   background-image: none;
-  background-color: @gruv_orange;
-  color: @gruv_bg0_h;
-  border-color: @gruv_orange_dark;
+  background-color: @c_accent;
+  color: @c_bg;
+  border-color: @c_accent_dark;
   font-weight: bold;
 }
 
 button.suggested-action:hover {
-  background-color: @gruv_yellow;
+  background-color: @c_accent_light;
 }
 
 button.suggested-action:active,
 button.suggested-action:checked {
   background-image: none;
-  background-color: @gruv_orange_dark;
-  color: @gruv_bg0_h;
+  background-color: @c_accent_dark;
+  color: @c_bg;
 }
 
 button.suggested-action:disabled {
   background-image: none;
-  background-color: @gruv_bg1;
-  color: @gruv_bg3;
-  border-color: @gruv_bg2;
+  background-color: @c_raised;
+  color: @c_faint;
+  border-color: @c_line;
 }
 
 button.destructive-action {
   background-image: none;
-  background-color: @gruv_red;
-  color: @gruv_bg0_h;
-  border-color: @gruv_red;
+  background-color: @c_red;
+  color: @c_bg;
+  border-color: @c_red;
 }
 
-/* anillo de foco: azul de fabrica -> naranja */
+/* anillo de foco: azul de fabrica -> amarillo */
 *:focus-visible,
 entry:focus-within {
-  outline-color: @gruv_orange;
+  outline-color: @c_accent;
 }
 
 /* barra de progreso y selecciones de texto */
-progressbar progress { background-color: @gruv_orange; }
+progressbar progress { background-color: @c_accent; }
 selection,
 *:selected:focus,
 *:selected {
-  background-color: @gruv_orange;
-  color: @gruv_bg0_h;
+  background-color: @c_accent;
+  color: @c_bg;
 }
 
 /* ----------------------------------------------------------------------
@@ -203,12 +200,12 @@ placessidebar row {
   min-height: 26px;
   padding: 0 4px;
   margin: 0 4px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 filechooser placessidebar row:selected,
 placessidebar row:selected {
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 placessidebar row image { padding-right: 6px; }
@@ -222,7 +219,7 @@ filechooser treeview.view {
 }
 
 filechooser treeview.view:not(:selected) {
-  background-color: @gruv_bg0_h;
+  background-color: @c_bg;
 }
 
 /* cabeceras de columna: que no compitan con el contenido */
@@ -230,9 +227,9 @@ filechooser treeview.view header button {
   min-height: 24px;
   padding: 2px 6px;
   background-image: none;
-  background-color: @gruv_bg0;
-  color: @gruv_bg3;
-  border-color: @gruv_bg2;
+  background-color: @c_base;
+  color: @c_faint;
+  border-color: @c_line;
   font-weight: normal;
 }
 
@@ -245,12 +242,12 @@ filechooser .path-bar {
 filechooser .path-bar button {
   min-height: 24px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 filechooser entry {
   min-height: 28px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 /* la barra de abajo ("Open files read-only") ocupaba una fila entera */
@@ -262,14 +259,14 @@ filechooser .dialog-action-box {
 
 /* separacion sidebar / lista, en vez de dos bloques pegados */
 filechooser placessidebar {
-  border-right: 1px solid @gruv_bg2;
+  border-right: 1px solid @c_line;
 }
 
 /* ----------------------------------------------------------------------
  * Glassmorphism, igual que la barra de Quickshell / rofi / wofi.
  *
  * El desenfoque NO lo hace GTK: lo hace Hyprland (decoration:blur ya esta
- * activo en lookandfeel/init.lua, size 6 passes 2) detras de las zonas
+ * activo y oscurecido en lookandfeel/init.lua) detras de las zonas
  * translucidas de la ventana. El unico trabajo aca es bajarle el alpha al
  * FONDO -- no a la ventana entera.
  *
@@ -285,15 +282,28 @@ filechooser placessidebar {
  * exactamente igual que sin vidrio.
  * -------------------------------------------------------------------- */
 
-/* El unico que lleva alpha, y va al toplevel SI O SI.
- * Probe acotarlo a `window.background.dialog, window.background.csd` para que
- * el vidrio fuera solo de los dialogos: no matchea, el efecto desaparece
- * (verificado con captura). O sea que esto alcanza a TODA ventana GTK3, no
- * solo al file chooser. Si algun dia molesta en otra app, la salida limpia es
- * un drop-in de systemd para xdg-desktop-portal-gtk.service con su propio
- * XDG_CONFIG_HOME, y dejar este gtk.css sin vidrio. */
-window.background {
-  background-color: rgba(29, 32, 33, 0.72);
+/* El unico que lleva alpha. Un GtkDialog (el file chooser) es el nodo `dialog`
+ * y no `window`: hacen falta los dos. */
+window.background,
+dialog.background {
+  background-color: rgba(20, 16, 16, 0.50);
+}
+
+/* la cabecera del dialogo no esta adentro de `filechooser`, y el fondo del
+ * toplevel no llega hasta ella: lleva su propio alpha */
+dialog headerbar.titlebar {
+  background-image: none;
+  background-color: rgba(32, 26, 25, 0.55);
+  border-bottom-color: rgba(246, 238, 227, 0.10);
+  box-shadow: none;
+}
+
+dialog headerbar.titlebar button:not(.suggested-action) {
+  background-image: none;
+  background-color: rgba(246, 238, 227, 0.10);
+  border-color: transparent;
+  color: @c_fg;
+  text-shadow: none;
 }
 
 /* todo lo de adentro deja pasar el fondo del toplevel */
@@ -304,44 +314,46 @@ filechooser .view,
 filechooser treeview.view,
 filechooser treeview.view:not(:selected),
 filechooser scrolledwindow,
+filechooser #pathbarbox,
+filechooser .path-bar,
 filechooser viewport,
 filechooser box {
   background-color: transparent;
 }
 
 /* capas apenas mas densas, para que se lean como superficies distintas.
- * Alphas bajos a proposito: se componen SOBRE el 0.72 del toplevel. */
+ * Alphas bajos a proposito: se componen SOBRE el 0.50 del toplevel. */
 filechooser headerbar,
 filechooser .titlebar {
-  background-color: rgba(40, 40, 40, 0.35);
-  border-bottom-color: rgba(80, 73, 69, 0.55);
+  background-color: rgba(246, 238, 227, 0.05);
+  border-bottom-color: rgba(246, 238, 227, 0.10);
 }
 
 filechooser placessidebar,
 filechooser placessidebar list {
-  background-color: rgba(40, 40, 40, 0.30);
-  border-right-color: rgba(80, 73, 69, 0.45);
+  background-color: rgba(246, 238, 227, 0.05);
+  border-right-color: rgba(246, 238, 227, 0.10);
 }
 
 filechooser treeview.view header button {
-  background-color: rgba(40, 40, 40, 0.30);
+  background-color: rgba(246, 238, 227, 0.05);
 }
 
 filechooser actionbar,
 filechooser .dialog-action-box {
-  background-color: rgba(40, 40, 40, 0.25);
-  border-top-color: rgba(80, 73, 69, 0.45);
+  background-color: rgba(246, 238, 227, 0.05);
+  border-top-color: rgba(246, 238, 227, 0.10);
 }
 
 /* los controles si mantienen cuerpo: sobre vidrio, un boton o un campo de
  * texto totalmente translucido deja de leerse como control */
 filechooser .path-bar button,
 filechooser headerbar button {
-  background-color: rgba(60, 56, 54, 0.8);
+  background-color: rgba(246, 238, 227, 0.10);
 }
 
 filechooser entry {
-  background-color: rgba(60, 56, 54, 0.88);
+  background-color: rgba(246, 238, 227, 0.10);
 }
 
 /* la seleccion queda SOLIDA a proposito: es lo unico que tiene que ganarle
@@ -349,12 +361,12 @@ filechooser entry {
 filechooser placessidebar row:selected,
 placessidebar row:selected,
 filechooser treeview.view:selected {
-  background-color: @gruv_orange;
-  color: @gruv_bg0_h;
+  background-color: @c_accent;
+  color: @c_bg;
 }
 
 /* wofi carga su style.css con prioridad 600 y este archivo va con 800: sin
- * esto le ganan el naranja y el fondo de arriba. */
+ * esto le ganan el acento y el fondo de arriba. */
 window#window.background { background-color: transparent; }
 #entry:selected { background-color: #ffc531; color: #141010; }
 #entry:selected * { background-color: transparent; color: #141010; }

@@ -598,6 +598,16 @@ readable over a white window because `lookandfeel/init.lua` darkens the blur
 needs the last block of `gtk-3.0/gtk.css`: GTK loads that file with priority
 800 and wofi loads its own style with 600, so the GTK colours would win.
 
+The same glass and palette are in `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css` and
+`hypr/hyprtoolkit.conf` (hyprfiles, hyprkeys, hyprprompt, polkit). Two traps:
+in GTK3 a dialog is the node `dialog`, not `window`; and GTK >= 4.24 tells
+the compositor which areas to blur, so without `backdrop-filter` there is none.
+
+**Icons**: `icons/make.sh` draws the `Brasa` theme (files are cartridges,
+folders are boxes of them, the trash burns; the rest inherits Adwaita).
+`setup.sh` links it into `~/.local/share/icons`. Nothing in it, nor in the
+logos of the hypr* apps, should look like Hyprland's own logo: no drop, no teal.
+
 **Testing rofi/wofi/hyprlock without touching the session**: run a second
 Hyprland inside a window with its own `XDG_RUNTIME_DIR` (short path, sockets
 have a length limit), `HYPRLAND_NO_SD_VARS=1` and `HYPRLAND_NO_SD_TARGET=1`,
