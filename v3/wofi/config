@@ -1,9 +1,5 @@
-# wofi -- se usa SOLO para el selector de portapapeles (cliphist), ver
-# hyprland-neo/binds/init.lua. Por eso arranca en modo dmenu y no drun.
-#
-# OJO: al momento de escribir esto `cliphist` NO esta instalado en este
-# equipo, asi que ese bind falla con "command not found". El estilo de
-# aca igual sirve para cualquier otro `wofi --dmenu`.
+# wofi -- para cualquier `wofi --dmenu`. El portapapeles usa rofi (ver
+# hyprland-neo/binds/init.lua): el --pre-display-cmd de wofi ejecuta el texto.
 show=dmenu
 prompt=Buscar
 width=720

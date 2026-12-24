@@ -33,9 +33,9 @@ function M.setup()
     hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = 'e+1' }))
     hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = 'e-1' }))
 
-    -- Portapapeles (cliphist)
+    -- Portapapeles (cliphist). Nunca con --pre-display-cmd de wofi: ejecuta lo copiado.
     hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(
-        [[cliphist list | wofi --dmenu --pre-display-cmd "echo '%s' | cut -f 2" | cliphist decode | wl-copy]]
+        "cliphist list | rofi -dmenu -i -p '\u{f0349}' -display-columns 2 -theme-str 'element { children: [element-text]; }' | cliphist decode | wl-copy"
     ))
 
     -- Navegacion de workspaces por numero.
