@@ -38,6 +38,12 @@ function M.setup()
         "cliphist list | rofi -dmenu -i -p '\u{f0349}' -display-columns 2 -theme-str 'element { children: [element-text]; }' | cliphist decode | wl-copy"
     ))
 
+    -- Volumen: el aviso en pantalla lo dibuja Quickshell (modules/osd)
+    local volumeStep = { repeating = true, locked = true }
+    hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), volumeStep)
+    hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), volumeStep)
+    hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+
     -- Navegacion de workspaces por numero.
     --
     -- El esquema se invierte segun el teclado de la maquina (lo define

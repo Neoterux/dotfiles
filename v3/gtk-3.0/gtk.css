@@ -352,3 +352,9 @@ filechooser treeview.view:selected {
   background-color: @gruv_orange;
   color: @gruv_bg0_h;
 }
+
+/* wofi carga su style.css con prioridad 600 y este archivo va con 800: sin
+ * esto le ganan el naranja y el fondo de arriba. */
+window#window.background { background-color: transparent; }
+#entry:selected { background-color: #ffc531; color: #141010; }
+#entry:selected * { background-color: transparent; color: #141010; }

@@ -3,15 +3,12 @@
  *
  * La referencia visual es `drawer/Drawer.qml`: fondo oscuro MUY
  * translucido sobre el blur que le pone Hyprland (layer_rule
- * "glass-rofi" en hyprland-neo/workspaces/init.lua), contorno fino en
- * `accent` y esquinas redondeadas grandes.
+ * "glass-rofi" en hyprland-neo/workspaces/init.lua), contorno fino
+ * neutro y esquinas redondeadas grandes.
  *
- * El alpha del fondo es 0.78, el MISMO que usa la tarjeta del drawer
- * (`fill` en Drawer.qml). Se probo con 0.55 y se ve precioso sobre un
- * fondo oscuro, pero sobre una ventana clara (una pagina web blanca) la
- * tarjeta queda gris medio y el texto crema #ebdbb2 encima pierde casi
- * todo el contraste -- verificado en pantalla. 0.78 sigue dejando pasar
- * el blur y aguanta cualquier cosa que haya detras.
+ * El alpha del fondo es 0.50, el mismo de la barra (`Colors.glass`). Se lee
+ * tambien sobre una ventana blanca porque Hyprland oscurece el blur
+ * (`brightness` en lookandfeel/init.lua): si se sube, subir este alpha.
  *
  * El inputbar imita a Spotlight de macOS: una franja alta SIN caja
  * propia -- nada de recuadro dentro del recuadro -- con la lupa grande a
@@ -21,7 +18,7 @@
 @import "colors.rasi"
 
 * {
-    font: "JetBrainsMono Nerd Font 11";
+    font: "Adwaita Sans 11";
 }
 
 window {
@@ -30,10 +27,10 @@ window {
     anchor:           center;
     y-offset:         -8%;
     width:            720px;
-    border:           1.2px;
-    border-color:     @accent;
-    border-radius:    20px;
-    background-color: rgba(22, 19, 32, 0.78);
+    border:           1px;
+    border-color:     rgba(246, 238, 227, 0.10);
+    border-radius:    24px;
+    background-color: rgba(20, 16, 16, 0.50);
     padding:          0px;
     children:         [ mainbox ];
 }
@@ -66,9 +63,9 @@ prompt {
 }
 
 entry {
-    font:              "JetBrainsMono Nerd Font 20";
+    font:              "Adwaita Sans 20";
     placeholder:       "Buscar";
-    placeholder-color: @fg-dim;
+    placeholder-color: #b5aba0;
     text-color:        @fg;
     background-color:  transparent;
     cursor:            text;
@@ -85,13 +82,13 @@ listview {
     padding:      10px 12px 14px 12px;
     dynamic:      true;
     border:       1px 0px 0px 0px;
-    border-color: rgba(235, 219, 178, 0.12);
+    border-color: rgba(246, 238, 227, 0.10);
 }
 
 element {
     padding:       9px 12px;
     spacing:       12px;
-    border-radius: 10px;
+    border-radius: 14px;
     cursor:        pointer;
 }
 

@@ -4,11 +4,11 @@
  * @import, por eso los colores van escritos a mano y hay que
  * sincronizarlos con colors.rasi a mano tambien.
  *
- * El fondo va translucido (0.78, el mismo que la tarjeta del drawer)
+ * El fondo va translucido (0.50, el mismo de la barra: Colors.glass)
  * porque Hyprland le pone blur por detras (layer_rule "glass-wofi" en
- * hyprland-neo/workspaces/init.lua). Sin ese rule hay que subirlo mas o
- * el texto queda ilegible. Bajarlo a 0.55 se ve mejor sobre fondo oscuro
- * pero se vuelve ilegible sobre una ventana clara.
+ * hyprland-neo/workspaces/init.lua). Se lee sobre una ventana clara porque
+ * el blur va oscurecido (`brightness` en lookandfeel/init.lua): si se sube,
+ * hay que subir tambien este alpha.
  *
  * Input estilo Spotlight de macOS: franja alta, SIN caja propia (nada de
  * recuadro adentro del recuadro), tipografia grande, y un hilo de 1px
@@ -16,7 +16,7 @@
  */
 
 * {
-    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-family: "Adwaita Sans", sans-serif;
     font-size: 13px;
 }
 
@@ -27,9 +27,9 @@
 }
 
 #outer-box {
-    background-color: rgba(22, 19, 32, 0.78);
-    border: 1.2px solid #fe8019;
-    border-radius: 20px;
+    background-color: rgba(20, 16, 16, 0.50);
+    border: 1px solid rgba(246, 238, 227, 0.10);
+    border-radius: 24px;
     padding: 0px;
 }
 
@@ -38,27 +38,27 @@
     font-size: 20px;
     background-color: transparent;
     background-image: none;
-    color: #ebdbb2;
+    color: #f6eee3;
     border: none;
-    border-bottom: 1px solid rgba(235, 219, 178, 0.12);
+    border-bottom: 1px solid rgba(246, 238, 227, 0.10);
     border-radius: 0px;
     padding: 20px 24px;
     margin: 0px;
     outline: none;
     box-shadow: none;
-    caret-color: #fe8019;
+    caret-color: #ffc531;
 }
 
 #input:focus {
     border: none;
-    border-bottom: 1px solid rgba(235, 219, 178, 0.12);
+    border-bottom: 1px solid rgba(246, 238, 227, 0.10);
     box-shadow: none;
     outline: none;
 }
 
 /* La lupa que GTK dibuja dentro del GtkSearchEntry. */
 #input image {
-    color: #fe8019;
+    color: #ffc531;
     -gtk-icon-transform: scale(1.25);
 }
 
@@ -73,25 +73,25 @@
 
 #entry {
     padding: 9px 12px;
-    border-radius: 10px;
-    color: #ebdbb2;
+    border-radius: 14px;
+    color: #f6eee3;
 }
 
 /* Mismo par que la fila seleccionada de rofi y que el workspace activo
    de la barra: relleno lleno + texto oscuro. */
 #entry:selected {
-    background-color: #fe8019;
-    color: #161320;
+    background-color: #ffc531;
+    color: #141010;
 }
 
 #entry:selected #text {
-    color: #161320;
+    color: #141010;
 }
 
 #text {
-    color: #ebdbb2;
+    color: #f6eee3;
 }
 
 #text:selected {
-    color: #161320;
+    color: #141010;
 }

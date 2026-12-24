@@ -1,5 +1,11 @@
 local M = {}
 
+-- Resortes de verdad (masa 1): `soft` no se pasa, `snappy` se pasa ~2% y vuelve.
+local springs = {
+    { name = "soft",   stiffness = 210, damping = 28 },
+    { name = "snappy", stiffness = 300, damping = 27 },
+}
+
 local curves = {
     { name = "easeOutQuint",   points = { { 0.23, 1 }, { 0.32, 1 } } },
     { name = "easeInOutCubic", points = { { 0.65, 0.05 }, { 0.36, 1 } } },
@@ -11,9 +17,9 @@ local curves = {
 local animations = {
     { leaf = "global",        speed = 10,   bezier = "default" },
     { leaf = "border",        speed = 5.39, bezier = "easeOutQuint" },
-    { leaf = "windows",       speed = 4.79, bezier = "easeOutQuint" },
-    { leaf = "windowsIn",     speed = 4.1,  bezier = "easeOutQuint", style = "popin 87%" },
-    { leaf = "windowsOut",    speed = 1.49, bezier = "linear",       style = "popin 87%" },
+    { leaf = "windows",       speed = 4.79, spring = "snappy" },
+    { leaf = "windowsIn",     speed = 4.1,  spring = "snappy", style = "popin 82%" },
+    { leaf = "windowsOut",    speed = 1.8,  bezier = "quick",  style = "popin 88%" },
     { leaf = "fadeIn",        speed = 1.73, bezier = "almostLinear" },
     { leaf = "fadeOut",       speed = 1.46, bezier = "almostLinear" },
     { leaf = "fade",          speed = 3.03, bezier = "quick" },
@@ -22,9 +28,10 @@ local animations = {
     { leaf = "layersOut",     speed = 1.5,  bezier = "linear",       style = "fade" },
     { leaf = "fadeLayersIn",  speed = 1.79, bezier = "almostLinear" },
     { leaf = "fadeLayersOut", speed = 1.39, bezier = "almostLinear" },
-    { leaf = "workspaces",    speed = 1.94, bezier = "almostLinear", style = "fade" },
-    { leaf = "workspacesIn",  speed = 1.21, bezier = "almostLinear", style = "fade" },
-    { leaf = "workspacesOut", speed = 1.94, bezier = "almostLinear", style = "fade" },
+    { leaf = "workspaces",    speed = 4,    spring = "soft",   style = "slide" },
+    { leaf = "workspacesIn",  speed = 4,    spring = "soft",   style = "slide" },
+    { leaf = "workspacesOut", speed = 4,    spring = "soft",   style = "slide" },
+    { leaf = "specialWorkspace", speed = 4, spring = "soft",   style = "slidevert" },
     { leaf = "zoomFactor",    speed = 7,    bezier = "quick" },
 }
 
@@ -42,8 +49,8 @@ function M.setup()
 
             -- https://wiki.hypr.land/Configuring/Variables/#variable-types for info about colors
             col = {
-                active_border = { colors = { "rgb(ebdbb2)", "rgb(d65d0e)" }, angle = 60 },
-                inactive_border = "rgb(272727)",
+                active_border = "rgb(ffc531)",
+                inactive_border = "rgba(f6eee314)",
             },
 
             resize_on_border = true,
@@ -74,8 +81,11 @@ function M.setup()
             -- y depende enteramente de esta seccion.
             blur = {
                 enabled = true,
-                size = 6,
+                size = 8,
                 passes = 2,
+                -- Oscurece lo de atras: el vidrio puede ser claro y el texto se lee igual.
+                brightness = 0.7,
+                vibrancy = 0.3,
             },
         },
 
@@ -121,6 +131,10 @@ function M.setup()
         },
     })
 
+    for _, s in ipairs(springs) do
+        hl.curve(s.name, { type = "spring", mass = 1, stiffness = s.stiffness, damping = s.damping })
+    end
+
     for _, curve in ipairs(curves) do
         hl.curve(curve.name, { type = "bezier", points = curve.points })
     end
@@ -131,6 +145,7 @@ function M.setup()
             enabled = true,
             speed = animation.speed,
             bezier = animation.bezier,
+            spring = animation.spring,
             style = animation.style,
         })
     end
